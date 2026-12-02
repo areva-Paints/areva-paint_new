@@ -11,6 +11,11 @@ import "../public/assets/brand.css";
 const pagePath = window.location.pathname.replace(/\/$/, "");
 /* Each route loads its own UI; public visitors do not download the admin editor. */
 const App = lazy(() => import("./App.tsx"));
+const ProductLandingPage = lazy(() =>
+  import("./components/ProductLandingPage").then((module) => ({
+    default: module.ProductLandingPage,
+  })),
+);
 const AdminPage = lazy(() =>
   import("./admin/AdminPage").then((module) => ({ default: module.AdminPage })),
 );
@@ -60,7 +65,11 @@ createRoot(document.getElementById("root")!).render(
         </main>
       }
     >
-      {pagePath === "/warranty" ? (
+      {pagePath === "/product" || pagePath.startsWith("/product/") ? (
+        <ContentProvider>
+          <ProductLandingPage />
+        </ContentProvider>
+      ) : pagePath === "/warranty" ? (
         <WarrantyPage />
       ) : pagePath === "/admin" ? (
         <AdminPage />

@@ -2,7 +2,7 @@
 
 A website, content administration portal and warranty-registration application for Areva Paints. This guide describes the code in this repository, the tools it uses, how to install and host the complete application, and the purpose and structure of every prepared SQL table.
 
-**Review date:** 1 December 2026. **Source reviewed:** `e93901d` and its committed dependency lockfile.
+**Review date:** 2 December 2026. **Source reviewed:** the repository code and its committed dependency lockfile.
 
 **Storage status:** the running application uses **private JSON files and uploaded files on persistent disk**. PostgreSQL/Supabase SQL is prepared and tested, but a runtime database adapter and data import have not been implemented. Creating the tables or setting `DATABASE_URL` does not connect the website to SQL or migrate existing records.
 
@@ -76,6 +76,8 @@ There are two public presentation paths: a preserved HTML layout adapted by Expr
 
 The package manager is **npm**, with versions resolved in `package-lock.json`. `npm run lint` means `tsc --noEmit`; this project does not currently enable TypeScript's `strict` option or define an ESLint command.
 
+Product QR exports use **qrcode** on the backend. Independent QR regression tests use **jsQR** and **pngjs** to decode actual exported PNG pixels; those decoder libraries are development dependencies.
+
 ## 2. Architecture and implemented features
 
 ```mermaid
@@ -91,6 +93,7 @@ flowchart LR
 
 ### Available features
 
+- Permanent `/product/:id` pages and per-product QR previews, copyable links, PNG downloads and print SVG exports in Admin → Products. Saved edits retain the same destination. See [product QR setup and printing](docs/product-qr-codes.md).
 - Product catalogue, categories, technical details, warranty badges/terms, calculator, shades, dealers and enquiries.
 - Admin editing for Certifications and documents, product details, landing images, dealers, colours, shade PDFs, Gallery projects/campaigns/reviews, created accounts and activity history.
 - Local home-photo painting with **Select wall**, optional **Make selected wall white**, **Paint wall**, masked **Brush**, size control, **Eraser**, Undo, Before/After, reset, PNG download and comparison printing. No photo is made white automatically. Uploaded photos stay in the browser; the detector's first bundled download is about 25 MB. See [the painting guide](docs/photo-paint-selection.md).
@@ -231,6 +234,7 @@ Start from [.env.example](.env.example). In production use the provider's enviro
 | `CONTENT_DATA_DIR`    | `.local/content` resolved from the working directory          | Private persistent JSON/upload root. Use an absolute mounted path in production.                                                                                                                           |
 | `TRUST_PROXY_HOPS`    | `0` for direct access; `1` for the Render proxy               | Number of trusted reverse-proxy hops. Match the deployment so Express recognizes HTTPS/cookies correctly.                                                                                                  |
 | `PUBLIC_SITE_ORIGINS` | Comma-separated exact HTTP(S) origins                         | Additional origins allowed for selected public reads/embedding. Use origins without paths/trailing slash, e.g. `https://www.example.com`. The two legacy Render origins are also built into the allowlist. |
+| `PUBLIC_SITE_URL`     | Unset: current service origin                                 | Permanent public website origin for product QR codes/canonical links. Select the final domain before printing; see the setup note below.                                                                   |
 | `UPLOAD_STORAGE_MB`   | `512` MiB                                                     | Combined public catalogue-image/PDF storage budget.                                                                                                                                                        |
 | `WARRANTY_STORAGE_MB` | `128` MiB                                                     | Combined private purchase-receipt and building-photo storage budget.                                                                                                                                       |
 | `WARRANTY_OTP_MODE`   | `demo`                                                        | `demo` shows a code without sending it; `disabled` stops new warranty sessions. Other values currently disable delivery rather than selecting a provider.                                                  |
@@ -240,6 +244,8 @@ Start from [.env.example](.env.example). In production use the provider's enviro
 | `NODE_VERSION`        | `24.22.1` in `render.yaml`                                    | Hosting runtime selection; use the provider's equivalent setting elsewhere.                                                                                                                                |
 
 `DATABASE_URL`, Supabase browser keys and Meta tokens are not consumed by a runtime SQL/WhatsApp adapter in this revision. `DATABASE_URL` can be used by an operator's PostgreSQL CLI during optional SQL setup, but setting it does not change application persistence.
+
+Set optional **`PUBLIC_SITE_URL=https://your-company-domain.example`** on the backend to select the permanent public origin for product QR codes and canonical links. Leave it unset to use the current service origin. Use an HTTP(S) origin without credentials, paths, query or fragment. Deploy the product route on that domain before printing. This setting is separate from the public-read allowlist and the frontend's build-time backend origin; changing it cannot change codes already printed. See [QR setup](docs/product-qr-codes.md).
 
 Admin/auth/warranty writes remain same-origin. Cross-origin public-read access does not make admin cookies cross-origin. Account and warranty cookies are HttpOnly, SameSite Strict and marked Secure when Express recognizes HTTPS.
 
@@ -283,7 +289,7 @@ To check the pruned deployment shape without using real customer data:
 npm run check:production
 ```
 
-Run that command **after** build and prune, in a disposable deployment/checkout. It starts a temporary server/store with a random credential and checks public/admin/warranty HTML, health and protected admin access. Restore development dependencies with `npm ci --include=dev` before running tests or type checks again.
+Run that command **after** build and prune, in a disposable deployment/checkout. It starts a temporary server/store with a random credential and checks public/admin/warranty/product HTML, health, protected admin access and PNG/SVG QR generation. Restore development dependencies with `npm ci --include=dev` before running tests or type checks again.
 
 ## 8. Hosting: Render, VPS, Docker and separate frontend
 
@@ -471,6 +477,8 @@ These are distinct budgets/limits. Full upload storage refuses additional upload
 A new empty data root produces seeds; changing the path alone does not recover old content. If moving to SQL in the future, preserve the binary files too: SQL URL/key columns do not contain the image/PDF bytes.
 
 ## 10. Routes and API responsibilities
+
+`GET /product/:id` serves the latest public product HTML directly; missing products return a branded HTTP 404. Admin-only `GET /api/admin/products/:id/qr`, `/qr.png` and `/qr.svg` return the permanent URL and on-demand QR exports. The existing `products.id` identifies each destination; no additional SQL table is needed.
 
 | Route / route group                                                                  | Purpose / access                                                                                           |
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
@@ -1380,20 +1388,21 @@ npm run check:production
 
 The CI workflow is [.github/workflows/checks.yml](.github/workflows/checks.yml). It runs install, SQL drift check, types, tests, build, both dependency audits, pruning and the startup smoke test.
 
-### Results rechecked on 1 December 2026
+### Results rechecked on 2 December 2026
 
-| Check                                                        | Result                                                                                      |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| Fresh install from a disposable copy of the committed source | `npm ci --include=dev` succeeded using Node 24.22.1 / npm 11.9.0.                           |
-| TypeScript                                                   | `npm run lint` passed.                                                                      |
-| Application and database regression suite                    | 94 tests passed; no failures/skips.                                                         |
-| Clean build, prune and real production startup               | Passed with a disposable private store and no Vite runtime dependency.                      |
-| Fresh standalone schema in local PGlite                      | 24 tables, 226 columns, 16 FKs, 59 indexes, two application triggers, eight category seeds. |
-| Fresh Supabase `areva` setup in local PGlite                 | Same counts and relational contract.                                                        |
-| RLS / direct role access                                     | All 24 tables have RLS; no direct table grants to the three checked API roles.              |
-| Canonical/generated SQL                                      | `prepare_supabase_sql.cjs --check` passed without rewriting SQL.                            |
-| Locked production dependency audit                           | Zero reported advisories.                                                                   |
-| Locked complete dependency audit                             | Zero reported advisories.                                                                   |
+| Check                                                        | Result                                                                                                                                               |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fresh install from a disposable copy of the committed source | `npm ci --include=dev` succeeded using Node 24.22.1 / npm 11.9.0.                                                                                    |
+| TypeScript                                                   | `npm run lint` passed.                                                                                                                               |
+| Application and database regression suite                    | 98 tests passed; no failures/skips, including four QR regressions.                                                                                   |
+| Clean build, prune and real production startup               | Passed with a disposable private store, PNG/SVG QR generation and no Vite runtime dependency.                                                        |
+| Product QR browser checks                                    | Copy link, PNG/SVG downloads, saved edits, mobile spacing, direct visits without JavaScript and static-frontend routing passed in headless Chromium. |
+| Fresh standalone schema in local PGlite                      | 24 tables, 226 columns, 16 FKs, 59 indexes, two application triggers, eight category seeds.                                                          |
+| Fresh Supabase `areva` setup in local PGlite                 | Same counts and relational contract.                                                                                                                 |
+| RLS / direct role access                                     | All 24 tables have RLS; no direct table grants to the three checked API roles.                                                                       |
+| Canonical/generated SQL                                      | `prepare_supabase_sql.cjs --check` passed without rewriting SQL.                                                                                     |
+| Locked production dependency audit                           | Zero reported advisories.                                                                                                                            |
+| Locked complete dependency audit                             | Zero reported advisories.                                                                                                                            |
 
 Audit counts are point-in-time registry results. Re-run checks when changing dependencies, Node, database schema or hosting configuration. This review verified Linux and local SQL fixtures; it did not deploy to Render/VPS/Docker or inspect a live hosted database.
 
@@ -1434,6 +1443,7 @@ This produces `artifacts/source/areva-paints-fullstack.zip` and `artifacts/sourc
 
 ### Feature and technical guides
 
+- [Product pages, QR downloads and print-domain setup](docs/product-qr-codes.md)
 - [Admin setup and operations](ADMIN.md)
 - [Database layout and JSON mapping](docs/database-layout.md)
 - [Supabase project/setup guide](docs/supabase-setup.md)

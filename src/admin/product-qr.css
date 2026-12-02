@@ -1,0 +1,120 @@
+/* Keep QR previews, long permanent links and print controls usable in the admin dialog. */
+.adm-dialog.adm-qr-dialog {
+  width: min(850px, calc(100vw - 32px));
+  overflow: hidden;
+}
+.adm-qr-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.adm-qr-dialog .adm-dialog-heading {
+  position: static;
+  flex-shrink: 0;
+}
+.adm-qr-dialog .adm-dialog-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.7fr) minmax(0, 1.3fr);
+  gap: 24px;
+  align-items: start;
+  min-height: 0;
+  overflow-y: auto;
+}
+.adm-qr-preview {
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e4d9ed;
+  border-radius: 16px;
+}
+.adm-qr-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.adm-qr-copy {
+  min-width: 0;
+}
+.adm-qr-copy h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  color: #35114e;
+}
+.adm-qr-copy p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.adm-qr-copy label {
+  display: block;
+  margin: 20px 0 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.adm-qr-copy input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #d9c7e8;
+  border-radius: 10px;
+  color: #4c226a;
+  background: #fcfaff;
+  font-size: 13px;
+}
+.adm-qr-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.adm-qr-actions .adm-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.adm-qr-copy .adm-qr-print-note {
+  padding-left: 12px;
+  border-left: 3px solid #edb539;
+  font-size: 12px;
+  color: #75617f;
+}
+.adm-qr-dialog .adm-dialog-footer {
+  position: static;
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.adm-qr-dialog :is(.adm-primary, .adm-secondary) {
+  min-height: 44px;
+  font-size: 13px;
+}
+.adm-qr-dialog .adm-dialog-footer > button {
+  min-height: 44px;
+}
+.adm-qr-error,
+.adm-qr-notice {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.adm-qr-error {
+  color: #9c243b;
+}
+.adm-qr-notice:empty {
+  display: none;
+}
+.adm-qr-error button {
+  margin-top: 8px;
+}
+@media (max-width: 620px) {
+  .adm-qr-dialog .adm-dialog-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-qr-preview {
+    width: min(240px, 100%);
+    justify-self: center;
+  }
+  .adm-qr-dialog .adm-dialog-footer > button {
+    flex: 1 1 200px;
+  }
+}

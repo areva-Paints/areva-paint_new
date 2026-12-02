@@ -59,6 +59,7 @@ async function check() {
         TRUST_PROXY_HOPS: "0",
         WARRANTY_OTP_MODE: "demo",
         PUBLIC_SITE_ORIGINS: "",
+        PUBLIC_SITE_URL: "",
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -96,9 +97,37 @@ async function check() {
       headers: { Cookie: cookie },
     });
     assert.equal(content.status, 200);
-    assert.ok((await content.json()).products.length > 0);
+    const snapshot = await content.json();
+    assert.ok(snapshot.products.length > 0);
+    /* Generate real QR exports with production-only dependencies and open their public target. */
+    const id = encodeURIComponent(snapshot.products[0].id);
+    const productPage = await fetch(base + "/product/" + id);
+    assert.equal(productPage.status, 200);
+    assert.match(await productPage.text(), /id="pp-title"/);
+    const qrEndpoint = base + "/api/admin/products/" + id + "/qr";
+    assert.equal((await fetch(qrEndpoint + ".png")).status, 401);
+    const metadata = await fetch(qrEndpoint, { headers: { Cookie: cookie } });
+    assert.equal(metadata.status, 200);
+    assert.equal((await metadata.json()).url, base + "/product/" + id);
+    for (const format of ["svg", "png"]) {
+      const file = await fetch(qrEndpoint + "." + format, {
+        headers: { Cookie: cookie },
+      });
+      assert.equal(file.status, 200);
+      if (format === "svg") {
+        assert.match(file.headers.get("content-type"), /image\/svg\+xml/);
+        assert.match(await file.text(), /<svg/);
+      } else {
+        assert.match(file.headers.get("content-type"), /image\/png/);
+        const png = Buffer.from(await file.arrayBuffer());
+        assert.deepEqual(
+          [...png.subarray(0, 8)],
+          [137, 80, 78, 71, 13, 10, 26, 10],
+        );
+      }
+    }
     console.log(
-      "Pruned production startup passed: public/admin/warranty HTML, API health and protected admin content.",
+      "Pruned production startup passed: public/admin/warranty/product HTML, protected admin content and PNG/SVG QR exports.",
     );
   } finally {
     /* Stop the child before deleting its private store, including failed starts. */

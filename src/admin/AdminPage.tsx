@@ -17,6 +17,7 @@ import type { AdminSessionTiming } from "./session-policy";
 import { ProductWarrantyTermsFields } from "./ProductWarrantyTermsFields";
 import type { CertificationDocument } from "./content-types";
 import { ProductTechnicalFields } from "./ProductTechnicalFields";
+import { ProductQrDialog } from "./ProductQrDialog";
 import { GalleryReviewsManager } from "./GalleryReviewsManager";
 import { UsersManager } from "./UsersManager";
 import type { AccountUser } from "./user-types";
@@ -53,6 +54,7 @@ import {
   Upload,
   Save,
   Pencil,
+  QrCode,
 } from "lucide-react";
 import { CATEGORIES } from "../data/paintsData";
 import type { Product } from "../types";
@@ -219,6 +221,7 @@ export function AdminPage() {
     ),
     [isNew, setIsNew] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [qrProduct, setQrProduct] = useState<Product | null>(null);
   const [productTerms, setProductTerms] = useState<
     CertificationDocument[] | null
   >(null);
@@ -240,6 +243,7 @@ export function AdminPage() {
     setCurrentAdmin(null);
     setSessionTiming(null);
     setEditor(null);
+    setQrProduct(null);
     setPassword("");
     setSearch("");
     setBusy(false);
@@ -1131,6 +1135,22 @@ export function AdminPage() {
                             )}
                             <td>
                               <div className="adm-row-actions">
+                                {tab === "products" && (
+                                  <button
+                                    type="button"
+                                    disabled={dirty || busy || uploading}
+                                    title={
+                                      dirty
+                                        ? "Save changes before creating product QR codes."
+                                        : "Copy product link or download its QR code"
+                                    }
+                                    aria-label={"QR code for " + p.name}
+                                    onClick={() => setQrProduct(p)}
+                                  >
+                                    <QrCode size={15} />
+                                    <span>QR code</span>
+                                  </button>
+                                )}
                                 <button
                                   onClick={() => {
                                     setEditor(item);
@@ -1188,7 +1208,7 @@ export function AdminPage() {
                   : tab === "landingImages"
                     ? "Images appear in this order in the homepage carousel. With no custom images, the original homepage slides remain."
                     : tab === "products"
-                      ? "Edit a product to set its coverage, material unit, area calculation and recommended coats. These settings also update the paint calculator."
+                      ? "Save product changes, then use QR code to copy its permanent link or download print artwork. Keep printed product IDs available when updating the catalogue."
                       : "Changes stay in this workspace until you select Save changes."}
             </p>
           </div>
@@ -1510,6 +1530,14 @@ export function AdminPage() {
           </div>
         </form>
       </dialog>
+      {qrProduct && (
+        <ProductQrDialog
+          key={qrProduct.id}
+          product={qrProduct}
+          onClose={() => setQrProduct(null)}
+          onSessionExpired={clearAdminSession}
+        />
+      )}
     </div>
   );
   return (

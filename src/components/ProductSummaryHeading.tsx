@@ -5,21 +5,24 @@
 import React from "react";
 import type { Product } from "../types";
 import { warrantyTermsHref } from "../data/warrantyTerms";
+import { productPath } from "../data/productLinks";
 
 /* Render a warranty badge only when the product has configured warranty text. */
 export function ProductWarrantyBadge({
   product,
   onNavigate,
+  href,
 }: {
   product: Product;
   onNavigate?: () => void;
+  href?: string;
 }) {
   const years = product.specs.warrantyYears;
   if (!(years > 0)) return null;
   return (
     <a
       className="product-warranty-badge"
-      href={warrantyTermsHref(product.id)}
+      href={href ?? warrantyTermsHref(product.id)}
       onClick={(event) => {
         if (
           !event.metaKey &&
@@ -53,7 +56,9 @@ export function ProductSummaryHeading({
     <div className="product-summary-heading">
       <div className="product-summary-identity">
         <span className="product-summary-category">{product.categoryName}</span>
-        <Heading className="product-summary-name">{product.name}</Heading>
+        <Heading className="product-summary-name">
+          <a href={productPath(product.id)}>{product.name}</a>
+        </Heading>
         <p className="product-summary-finish">{product.sheen}</p>
       </div>
       <ProductWarrantyBadge product={product} />

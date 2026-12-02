@@ -3,6 +3,9 @@
  * Persistent records live in CONTENT_DATA_DIR.
  */
 import "dotenv/config";
+import { productPagesRouter } from "./src/server/product-pages";
+import { productQrRouter } from "./src/server/product-qr";
+import { publicSiteOrigin } from "./src/data/productLinks";
 import { warrantyRouter, warrantyAdminRouter } from "./src/server/warranty";
 import {
   securityHeaders,
@@ -106,7 +109,9 @@ app.use("/api", (req, res, next) => {
 });
 app.use("/api/admin/warranties", warrantyAdminRouter);
 app.use("/api", contentRouter);
+app.use("/api/admin/products", productQrRouter);
 app.use("/uploads", uploads());
+app.use("/product", productPagesRouter);
 app.get(
   [
     "/assets/aistudio/areva-paints_a2364c60.html",
@@ -572,6 +577,7 @@ app.use("/api", (_req, res) =>
 /* Reject exposed data-directory locations, mount development or production assets, then start the single Express process. */
 async function startServer() {
   assertPrivateDataDirectory(dataDir, __dirname);
+  publicSiteOrigin(process.env.PUBLIC_SITE_URL);
   if (!isProd) {
     /* Load build tooling only for local development; production serves dist. */
     const { createServer: createViteServer } = await import("vite");
