@@ -11,6 +11,7 @@ import "../../public/assets/product-details.css";
 import "../../public/assets/certifications.css";
 import "../../public/assets/product-page.css";
 
+/* Resolve the permanent ID on static hosts and show a retry while content is unavailable. */
 export function ProductLandingPage() {
   const content = useSiteContent();
   const { loading, error, reload } = useContentStatus();

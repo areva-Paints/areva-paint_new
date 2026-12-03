@@ -6,12 +6,14 @@ import crypto from "node:crypto";
 
 const key = crypto.randomBytes(32);
 type PreviousCode = { id: string; codeHash: string };
+/* Bind each HMAC to its challenge ID; the process key also invalidates stored challenges on restart. */
 const hashCode = (id: string, code: string) =>
   crypto
     .createHmac("sha256", key)
     .update(id + ":" + code)
     .digest("hex");
 
+/* Reject malformed codes/hashes before comparing equal-length HMAC bytes in constant time. */
 export function matchesWarrantyOtp(
   id: string,
   code: unknown,

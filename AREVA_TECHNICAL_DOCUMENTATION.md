@@ -1,5 +1,7 @@
 # Areva Paints — Complete Technical Documentation
 
+> **Historical technical notes.** This document includes earlier design snapshots and embedded SQL examples. Use the current [README installation and module guide](README.md), [canonical SQL schema](database/schema.sql) and [Supabase setup](docs/supabase-setup.md) for a new installation. The current table/column reference, QR feature, startup commands and integration status are maintained in the README; older inline examples below are not the migration source of truth.
+
 **Reviewed:** 11 November 2026
 
 **Repository:** https://github.com/areva-Paints/areva-paint_new
@@ -506,17 +508,17 @@ Reviewed **11 November 2026** against GitHub `main` commit **7d0656e**. The curr
 
 Proposed database: **PostgreSQL 16 or newer**, available as Render Postgres. This is a design and schema, ready for review. It does not connect the website to SQL or move existing data. Admin content currently lives in `.local/content/content.json` (or `CONTENT_DATA_DIR`); enquiries now persist privately in `CONTENT_DATA_DIR/enquiries.json`.
 
-**Using Supabase instead:** follow [supabase-setup.md](supabase-setup.md) and its single [supabase-setup.sql](../database/supabase-setup.sql) file. That alternative creates the same 24 tables and category seed in a private `areva` schema with restricted API-role access and RLS, without modifying Supabase Auth. Do not combine that setup with the ordinary public-schema scripts below. The project URL alone does not provide SQL access.
+**Using Supabase instead:** follow [supabase-setup.md](docs/supabase-setup.md) and its single [supabase-setup.sql](database/supabase-setup.sql) file. That alternative creates the same 24 tables and category seed in a private `areva` schema with restricted API-role access and RLS, without modifying Supabase Auth. Do not combine that setup with the ordinary public-schema scripts below. The project URL alone does not provide SQL access.
 
-Use [schema.sql](../database/schema.sql) to create the tables in a **new, empty** database, followed by [seed-categories.sql](../database/seed-categories.sql) for the existing eight product categories. SQL identifiers use snake_case; the current API keeps its camelCase names.
+Use [schema.sql](database/schema.sql) to create the tables in a **new, empty** database, followed by [seed-categories.sql](database/seed-categories.sql) for the existing eight product categories. SQL identifiers use snake_case; the current API keeps its camelCase names.
 
-If you already ran the earlier **15-table** proposal, run [001-users-and-activity.sql](../database/migrations/001-users-and-activity.sql) **once** instead of rerunning `schema.sql`. The upgrade adds three private/account tables and one column without dropping existing content. It does not import live JSON records. Do not run the upgrade on a fresh database created with the revised schema; those additions are already included. For the old-schema route, follow migration 001 with migrations 002, 003, 004, 005, 006, 007, 008 and 009 in order. Back up and rehearse either route on staging first.
+If you already ran the earlier **15-table** proposal, run [001-users-and-activity.sql](database/migrations/001-users-and-activity.sql) **once** instead of rerunning `schema.sql`. The upgrade adds three private/account tables and one column without dropping existing content. It does not import live JSON records. Do not run the upgrade on a fresh database created with the revised schema; those additions are already included. For the old-schema route, follow migration 001 with migrations 002, 003, 004, 005, 006, 007, 008 and 009 in order. Back up and rehearse either route on staging first.
 
 ### Database access guardrails (14 November 2026)
 
 Fresh `schema.sql` now enables row-level security on all 24 application tables and revokes access from `PUBLIC` and existing Supabase browser/API roles (`anon`, `authenticated`, `service_role`). No browser access policies are created. The login identifier trigger qualifies its writes using the triggering table’s schema and pins its search path. A dedicated backend SQL role and its least-privilege/RLS strategy must be designed with the future adapter; do not use a browser key or grant visitors access to users, enquiries or activity.
 
-For an existing installation that already has migrations 001–004, review and apply [005-private-access-guardrails.sql](../database/migrations/005-private-access-guardrails.sql) once. It revokes prior direct application-table access and preserves unrelated tables. If both `areva.users` and `public.users` exist, it stops for inspection. The migration changes permissions; rehearse it against a backup and assess any existing integrations. No SQL has been applied to the live project during this review.
+For an existing installation that already has migrations 001–004, review and apply [005-private-access-guardrails.sql](database/migrations/005-private-access-guardrails.sql) once. It revokes prior direct application-table access and preserves unrelated tables. If both `areva.users` and `public.users` exist, it stops for inspection. The migration changes permissions; rehearse it against a backup and assess any existing integrations. No SQL has been applied to the live project during this review.
 
 Tests execute fresh public/private schemas, permission denials, hostile-search-path trigger calls, preserved unrelated tables and repeat-install rollback in isolated PGlite instances. Run `npm test` for these checks alongside the application regressions. This verifies the scripts, not the live Supabase configuration.
 
@@ -754,7 +756,7 @@ Existing databases use `database/migrations/003-gallery-reviews.sql` once. It de
 
 #### 20. warranty_registrations — private customer submissions
 
-See [warranty-registration.md](warranty-registration.md) for the complete form/API/storage mapping. Columns capture customer/session mobile and optional contact fields, product/category/warranty snapshots, purchase date/quantity/packing/batch/shade, dealer/invoice fields, property/application fields, notes/consent, reference, verification/status and private receipt metadata/storage key. `id`, `submission_id` and `receipt_id` are UUIDs. Quantity/area and warranty years use numeric; purchase/completion use date. Empty optional dealer reference, application date and area map to NULL.
+See [warranty-registration.md](docs/warranty-registration.md) for the complete form/API/storage mapping. Columns capture customer/session mobile and optional contact fields, product/category/warranty snapshots, purchase date/quantity/packing/batch/shade, dealer/invoice fields, property/application fields, notes/consent, reference, verification/status and private receipt metadata/storage key. `id`, `submission_id` and `receipt_id` are UUIDs. Quantity/area and warranty years use numeric; purchase/completion use date. Empty optional dealer reference, application date and area map to NULL.
 
 Product/dealer FKs use ON DELETE SET NULL, preserving text snapshots. `(mobile, submission_id)` prevents duplicate retries; references and receipt IDs/keys are unique. RLS and revoked API-role permissions keep these records behind the backend. Checks prohibit verified demo phone numbers. An approved status requires either real non-demo phone verification or a manually confirmed review with a reviewer and timestamp. Existing 19-table installations use migration 006, then migration 007 for reviews; an existing 20-table installation after 006 needs only 007. Fresh setup includes both. Receipt files are private assets, not public URLs. Current website registrations persist in `warranties.json`; the SQL adapter/import and private file migration remain separate work.
 
@@ -776,7 +778,7 @@ The private backend generates PDF reports from stored snapshots and review metad
 
 `certification_attachments` stores a unique attachment ID, parent FK, nonblank download label, uploaded PDF path and position 0–4 (unique per card). `certification_products` joins cards to products using a composite PK and optional position (0–199). Card deletion cascades to both child tables; product deletion removes only its association. Public downloads remain separate files. The application requires 1–5 PDFs before publishing, caps cards at 100, filters hidden cards from public responses and preserves fields when older clients omit the section.
 
-Existing databases after migration 008 use `database/migrations/009-certifications-and-documents.sql` once. Fresh schema/setup includes these three RLS-protected tables, bringing the count to 23. The JSON-backed runtime writes `certifications[]` to `content.json`; no SQL adapter or live import is implied. See [certifications-and-documents.md](certifications-and-documents.md) for fields, public-file behavior and import mapping.
+Existing databases after migration 008 use `database/migrations/009-certifications-and-documents.sql` once. Fresh schema/setup includes these three RLS-protected tables, bringing the count to 23. The JSON-backed runtime writes `certifications[]` to `content.json`; no SQL adapter or live import is implied. See [certifications-and-documents.md](docs/certifications-and-documents.md) for fields, public-file behavior and import mapping.
 
 ### Defaults, ordering and limits
 

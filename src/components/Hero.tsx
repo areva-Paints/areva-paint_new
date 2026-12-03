@@ -11,7 +11,7 @@ interface HeroProps {
   onSelectColor: (hex: string, name: string) => void;
 }
 
-/* Render the optional React studio hero and its product/enquiry navigation actions.. */
+/* Render the optional React studio hero and its product/enquiry navigation actions. */
 export const Hero: React.FC<HeroProps> = ({
   onOpenVisualizer,
   onExploreProducts,

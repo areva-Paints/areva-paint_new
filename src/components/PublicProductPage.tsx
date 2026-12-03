@@ -10,6 +10,7 @@ import { ProductWarrantyBadge } from "./ProductSummaryHeading";
 import { ProductDocumentDownloads } from "./CertificationCards";
 import { getProductDisplayDetails } from "../data/productDetails";
 
+/* Keep direct server-rendered visits and the browser fallback on the same public product view. */
 export function PublicProductPage({
   product,
   content,

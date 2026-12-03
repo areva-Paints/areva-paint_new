@@ -2,6 +2,7 @@
  * selection and background refresh never reload the photo or its paint masks.
  */
 (() => {
+  /* Keep one published snapshot and filter state while the independent photo editor stays mounted. */
   function mount({ root, initial, rows, onSelect, onRefresh, selectedCode }) {
     let snapshot = initial,
       family = "All Shades",
@@ -43,6 +44,7 @@
         if (c.family && !values.has(c.family)) values.set(c.family, "#79218c");
       return values;
     }
+    /* Rebuild family/cards/download views from explicit CMS metadata while preserving palette scroll. */
     function draw() {
       const scroll = root.parentElement.scrollTop,
         options = choices();
@@ -146,6 +148,7 @@
       query = search.value;
       draw();
     });
+    /* Abort superseded reads and update on revision changes without resetting photo masks or chosen tools. */
     async function refresh() {
       const token = ++generation;
       pending?.abort();

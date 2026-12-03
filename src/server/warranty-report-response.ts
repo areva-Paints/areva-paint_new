@@ -6,6 +6,7 @@ import type { WarrantyRegistration } from "../warranty/types";
 import { createWarrantyPdf } from "./warranty-pdf";
 
 let activeReports = 0;
+/* Limit concurrent PDF work and recheck the session after generation before releasing private bytes. */
 export async function sendWarrantyReport(
   row: WarrantyRegistration,
   res: Response,

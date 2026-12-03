@@ -13,7 +13,7 @@ interface ProductImageZoomProps {
   selectedColorName?: string;
 }
 
-/* Provide pointer/touch product-image magnification with bounded image coordinates and a usable fallback.. */
+/* Provide pointer/touch product-image magnification with bounded image coordinates and a usable fallback. */
 export const ProductImageZoom: React.FC<ProductImageZoomProps> = ({
   src,
   alt,

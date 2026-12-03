@@ -6,7 +6,7 @@ import { useSiteContent } from "../admin/ContentContext";
 import { contentUrl } from "../site-content";
 import { CertificationsSection } from "./CertificationCards";
 
-/* Connect the public certifications section to CMS content and its shared card renderer.. */
+/* Connect the public certifications section to CMS content and its shared card renderer. */
 export function Certifications() {
   const content = useSiteContent();
   return (

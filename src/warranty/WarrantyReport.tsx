@@ -10,6 +10,7 @@ export type WarrantyReportAction = {
   mode: "view" | "download";
 };
 
+/* Own the authorized PDF request and its temporary view/download URL for one report action. */
 export function WarrantyReport({
   action,
   onDone,

@@ -12,7 +12,7 @@ interface FooterProps {
   onOpenDownload?: () => void;
 }
 
-/* Render shared public navigation, contact information and enquiry entry points.. */
+/* Render shared public navigation, contact information and enquiry entry points. */
 export const Footer: React.FC<FooterProps> = ({
   onOpenImprovements,
   onOpenVisualizer,

@@ -2,9 +2,11 @@
 
 A website, content administration portal and warranty-registration application for Areva Paints. This guide describes the code in this repository, the tools it uses, how to install and host the complete application, and the purpose and structure of every prepared SQL table.
 
-**Review date:** 2 December 2026. **Source reviewed:** the repository code and its committed dependency lockfile.
+**Review date:** 3 December 2026. **Source reviewed:** the repository code and its committed dependency lockfile.
 
 **Storage status:** the running application uses **private JSON files and uploaded files on persistent disk**. PostgreSQL/Supabase SQL is prepared and tested, but a runtime database adapter and data import have not been implemented. Creating the tables or setting `DATABASE_URL` does not connect the website to SQL or migrate existing records.
+
+**Installing in a new environment?** Start with [the complete installation walkthrough](#5-install-the-full-project-linux-macos-and-windows), then use [production hosting](#8-hosting-render-vps-docker-and-separate-frontend). The website and backend run together as one service.
 
 ## Contents
 
@@ -12,7 +14,7 @@ A website, content administration portal and warranty-registration application f
 2. [Architecture and implemented features](#2-architecture-and-implemented-features)
 3. [Project folders and important files](#3-project-folders-and-important-files)
 4. [Prerequisites](#4-prerequisites)
-5. [Install locally: Linux, macOS and Windows](#5-install-locally-linux-macos-and-windows)
+5. [Install the full project: Linux, macOS and Windows](#5-install-the-full-project-linux-macos-and-windows)
 6. [Environment variables](#6-environment-variables)
 7. [Production build and startup](#7-production-build-and-startup)
 8. [Hosting: Render, VPS, Docker and separate frontend](#8-hosting-render-vps-docker-and-separate-frontend)
@@ -143,6 +145,51 @@ render.yaml                       Single Render Web Service and persistent-disk 
 
 Run package-manager commands from the repository root, beside `package.json`. Keep the full source checkout for a full-stack deployment; `dist/` alone contains only client output.
 
+### Module and feature map
+
+| Area                         | Main source                                                                                                                                                                                     | Responsibility                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Application entry            | [server.ts](server.ts), [main.tsx](src/main.tsx), [App.tsx](src/App.tsx)                                                                                                                        | Order middleware/API delivery and choose public, product, admin or warranty UI.                            |
+| Public CMS layout            | [legacy-page.ts](src/admin/legacy-page.ts), [reference-layout.ts](src/admin/reference-layout.ts), [template-slots.ts](src/admin/template-slots.ts)                                              | Adapt the preserved HTML and restore escaped CMS fragments after structural rewrites.                      |
+| Shared content               | [ContentContext.tsx](src/admin/ContentContext.tsx), [site-content.ts](src/site-content.ts), [content-store.ts](src/admin/content-store.ts)                                                      | Read/refresh public snapshots, resolve split-host media, and persist private JSON.                         |
+| Admin publishing             | [AdminPage.tsx](src/admin/AdminPage.tsx), [routes.ts](src/admin/routes.ts), [activity.ts](src/admin/activity.ts)                                                                                | Stage drafts, validate/save revisions, upload public media and record accepted actions.                    |
+| Accounts and inactivity      | [accounts.ts](src/admin/accounts.ts), [useAdminIdleSession.ts](src/admin/useAdminIdleSession.ts), [security.ts](src/server/security.ts)                                                         | Password/session checks, cookie/write boundaries, idle expiry and request limits.                          |
+| Product details and QR       | [product-pages.tsx](src/server/product-pages.tsx), [product-qr.ts](src/server/product-qr.ts), [ProductQrDialog.tsx](src/admin/ProductQrDialog.tsx), [productLinks.ts](src/data/productLinks.ts) | Public permanent pages, stable ID destinations, protected PNG/SVG generation and admin downloads.          |
+| Colours and shade PDFs       | [ColourManager.tsx](src/admin/ColourManager.tsx), [colour-import.ts](src/admin/colour-import.ts), [pdf-import.ts](src/admin/pdf-import.ts), [shadeFamilies.ts](src/data/shadeFamilies.ts)       | Curate/import explicit shade values, preview PDF text and share family/tone filtering.                     |
+| Documents and terms          | [certification-store.ts](src/admin/certification-store.ts), [ProductWarrantyTermsFields.tsx](src/admin/ProductWarrantyTermsFields.tsx), [warrantyTerms.ts](src/data/warrantyTerms.ts)           | Validate published PDFs and assign them to individual products, categories or company-wide warranty terms. |
+| Gallery                      | [ProjectGallery.tsx](src/components/ProjectGallery.tsx), [project-gallery-page.ts](src/admin/project-gallery-page.ts), [galleryCategories.ts](src/data/galleryCategories.ts)                    | Present saved project/category, campaign and review cards in both public layouts.                          |
+| Photo painting               | [photo-paint-studio.js](public/assets/photo-paint-studio.js), [wall-selector-worker.js](public/assets/wall-selector-worker.js), [photo-painter.ts](src/visualizer/photo-painter.ts)             | Local wall masks, selective primer, fill/brush/eraser, Undo and image/print exports.                       |
+| Warranty form and review     | [WarrantyPage.tsx](src/warranty/WarrantyPage.tsx), [warranty.ts](src/server/warranty.ts), [WarrantyManager.tsx](src/warranty/WarrantyManager.tsx)                                               | Scoped entry, complete purchase/site submission, idempotent saves and locked final review decisions.       |
+| Warranty attachments/history | [warranty-site-photos.ts](src/server/warranty-site-photos.ts), [WarrantyHistory.tsx](src/warranty/WarrantyHistory.tsx), [warranty-history-access.ts](src/server/warranty-history-access.ts)     | Private photo ownership, reference-and-login-phone lookup and bounded successful-access audit.             |
+| OTP and decision PDFs        | [warranty-otp.ts](src/server/warranty-otp.ts), [warranty-pdf.ts](src/server/warranty-pdf.ts), [warranty-report-response.ts](src/server/warranty-report-response.ts)                             | Random demo challenges, Unicode reports from saved data and authorization rechecks before download.        |
+| Persistence and quotas       | [storage.ts](src/server/storage.ts), [private-data-directory.ts](src/server/private-data-directory.ts), [upload-files.ts](src/server/upload-files.ts)                                           | Atomic private writes, symlink-aware directory checks, format signatures and shared byte budgets.          |
+| Enquiries and estimates      | [enquiries.ts](src/server/enquiries.ts), [PaintCalculator.tsx](src/components/PaintCalculator.tsx), [EnquiryModal.tsx](src/components/EnquiryModal.tsx)                                         | Customer enquiries, product-based quantity estimates and private assignment workflow.                      |
+| Installation/CI utilities    | [check_production_start.cjs](scripts/check_production_start.cjs), [prepare_supabase_sql.cjs](scripts/prepare_supabase_sql.cjs), [checks.yml](.github/workflows/checks.yml)                      | Verify production-only startup, generated SQL consistency and the checked npm workflow.                    |
+
+### Code comments and source boundaries
+
+Authored source uses file headers, block comments on named module-level
+functions/helpers, and comments around non-obvious workflow boundaries. These
+explain ownership, authorization, revision checks, cleanup and rendering order.
+JSX sections, CSS groups and SQL table/migration blocks use their native comment
+syntax. The comments are intended to explain behaviour and constraints, rather
+than repeat every individual assignment.
+
+Preserved HTML contains structural anchors used by the server's transformation
+passes. Keep those anchors stable and run the related regression tests after
+editing them. Prepared fragments are restored only after the rewrite passes, so
+saved user text cannot become executable template instructions.
+
+Keep upstream ONNX/WASM runtime code, model weights, font binaries and their
+licenses intact. They are bundled third-party assets, not handwritten modules to
+rewrite for comment coverage. JSON manifests/data, the lockfile and `.nvmrc` must
+retain their valid formats; their purpose is documented here rather than by
+inserting invalid comments into those files.
+
+The standalone [Areva-Product-Gallery.html](public/Areva-Product-Gallery.html)
+is a compatibility redirect to the maintained public catalogue. It is not
+another backend/store.
+
 ## 4. Prerequisites
 
 - Git, or the complete source ZIP with its binary assets/fonts.
@@ -154,71 +201,208 @@ Run package-manager commands from the repository root, beside `package.json`. Ke
 
 Linux installation/build/startup was rechecked during this documentation review. Windows PowerShell and macOS commands below use the same npm project; those operating systems and the optional Docker recipe were not executed in this review.
 
-## 5. Install locally: Linux, macOS and Windows
+## 5. Install the full project: Linux, macOS and Windows
 
-### Linux / macOS
+This installs the website, product/QR pages, Admin Portal, warranty forms and
+backend APIs together. **One Node service runs the complete application.**
+The current JSON-backed application does not require a separate SQL service.
 
-Install Node through your normal Node version manager or OS installation method, then:
+Use a new folder for these steps. For an existing installation, preserve its
+environment file and data directory, and follow [upgrade and restore guidance](#back-up-move-and-restore)
+instead of replacing them with an empty setup.
+
+### Step 1 — Install the required tools
+
+- Install [Git](https://git-scm.com/downloads), or obtain the complete full-stack source ZIP.
+- Install [Node.js 24 LTS](https://nodejs.org/en/download); prefer the version in
+  [.nvmrc](.nvmrc). npm is included with Node.
+- Open Terminal on Linux/macOS or PowerShell on Windows.
+
+Check that the tools are available:
+
+```bash
+git --version
+node --version
+npm --version
+```
+
+If you use a ZIP without Git, skip the Git check and clone commands.
+
+The reviewed environment uses Node `24.22.1` and npm `11.9.0`. An installer or
+version-manager command must finish before dependency installation.
+
+### Step 2 — Get the complete source
+
+Linux / macOS:
 
 ```bash
 git clone https://github.com/areva-Paints/areva-paint_new.git
 cd areva-paint_new
-node --version
-npm --version
-npm ci --include=dev
-cp .env.example .env
 ```
 
-If using `nvm`, select the repository's tested version before installing:
+Windows PowerShell:
+
+```powershell
+git clone https://github.com/areva-Paints/areva-paint_new.git
+Set-Location areva-paint_new
+```
+
+If using a full-stack source ZIP, extract it into a new folder and open a
+terminal in the folder containing `package.json`. Keep `src/`, `public/`,
+`assets/fonts/`, `scripts/`, `database/` and the lockfile together. Uploaded
+production data is restored separately; it is deliberately excluded from source archives.
+
+If you already use `nvm` on Linux/macOS, select the pinned version **now, before
+installing dependencies**:
 
 ```bash
 nvm install
 nvm use
 ```
 
-Edit `.env`: set a unique private **`ADMIN_PASSWORD` of at least 12 characters**, keep `ADMIN_TEST_LOGIN=false`, and keep `NODE_ENV=development`. `ADMIN_USERNAME` defaults to `admin`; `CONTENT_DATA_DIR=.local/content` is suitable for local development. Do not commit `.env` or real customer data.
+Other Node version managers can select the same version. Reopen the terminal
+after installing Node if its executable is not yet on PATH.
+
+### Step 3 — Install frontend and backend dependencies
+
+Run from the repository root on any supported operating system:
 
 ```bash
-npm run dev
+npm ci --include=dev
 ```
 
-Open:
+One `package.json` and lockfile supply the entire project. Build/test tools are
+required for local development and for the production build. There is no
+second frontend or backend package-install directory.
 
-- Website: `http://localhost:3000`
-- Adapted public page: `http://localhost:3000/attached-page`
-- Admin Portal: `http://localhost:3000/admin`
-- Warranty Registration: `http://localhost:3000/warranty`
-- Health: `http://localhost:3000/api/health`
+If PowerShell blocks `npm.ps1`, use `npm.cmd ci --include=dev` and
+`npm.cmd run dev`. Changing the computer's execution policy is not required.
 
-Express and Vite development middleware share port 3000; there is no second backend process to start. Stop with Ctrl+C.
+### Step 4 — Create the private environment file
 
-### Windows PowerShell
+Linux / macOS:
 
-Install Node.js 24 LTS and Git, open PowerShell in a directory where you can write, and run:
+```bash
+cp .env.example .env
+```
+
+Windows PowerShell:
 
 ```powershell
-git clone https://github.com/areva-Paints/areva-paint_new.git
-Set-Location areva-paint_new
-node --version
-npm --version
-npm ci --include=dev
 Copy-Item .env.example .env
 notepad .env
 ```
 
-Set the same environment values described above, save the file, then:
+On Linux/macOS, open `.env` with your preferred text editor. The copy commands
+are for a **fresh installation**; keep an existing environment file when upgrading.
+
+Generate a private password locally:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(24).toString('base64url'))"
+```
+
+Put that generated value into `ADMIN_PASSWORD`. Keep it in your password manager
+and private environment file. The minimum local settings are:
+
+```dotenv
+PORT=3000
+NODE_ENV=development
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=REPLACE_WITH_YOUR_GENERATED_PRIVATE_PASSWORD
+ADMIN_TEST_LOGIN=false
+CONTENT_DATA_DIR=.local/content
+TRUST_PROXY_HOPS=0
+WARRANTY_OTP_MODE=demo
+```
+
+**Replace the password placeholder before starting.** Keep the remaining copied
+settings unless your installation needs different upload budgets or public
+origins. The complete variable reference is in [section 6](#6-environment-variables).
+`.env` and private customer data must stay outside Git.
+
+An existing shell/service variable takes precedence over the same name in `.env`.
+Frontend `VITE_` settings are public build-time values; backend passwords and
+database/provider credentials must not be put into them.
+
+### Step 5 — Start the complete application
+
+Linux / macOS:
+
+```bash
+NODE_ENV=development npm run dev
+```
+
+Windows PowerShell:
 
 ```powershell
+$env:NODE_ENV = "development"
 npm run dev
 ```
 
-If Windows PowerShell blocks the `npm.ps1` wrapper, use `npm.cmd ci --include=dev` and `npm.cmd run dev`; changing the computer's execution policy is not required by this project. `npm run clean` uses POSIX `rm`; on Windows use `Remove-Item -Recurse -Force dist` when you deliberately need to remove an old client build.
+Leave this terminal running. Express and Vite share port 3000. Stop with Ctrl+C.
+If using a different `PORT`, substitute it in the addresses below.
 
-### First sign-in and content
+### Step 6 — Verify the first run
 
-Sign in at `/admin` using your configured recovery-admin username/password. The landing tab is Certifications and documents. Saved content is shared by the website and admin backend. Created users are managed under Users; there is no automatically seeded customer account. Database setup does not create the recovery-admin password.
+| Open                                      | Expected result                                        |
+| ----------------------------------------- | ------------------------------------------------------ |
+| `http://localhost:3000/api/health`        | JSON with `status: "ok"` and catalogue counts.         |
+| `http://localhost:3000/`                  | Public website.                                        |
+| `http://localhost:3000/attached-page`     | CMS-adapted public layout.                             |
+| `http://localhost:3000/product/sheen-pro` | Seed product's permanent details page.                 |
+| `http://localhost:3000/admin`             | Admin sign-in using the username/password from `.env`. |
+| `http://localhost:3000/warranty`          | Fresh mobile-entry screen; OTP is an on-screen demo.   |
 
-A new data directory uses the committed catalogue defaults, not content from another deployment. To reproduce an existing deployment's content, restore its complete private-data backup as described below.
+On Linux/macOS, `curl --fail http://localhost:3000/api/health` checks readiness.
+On PowerShell, use `Invoke-RestMethod http://localhost:3000/api/health`.
+
+After admin sign-in, **Certifications and documents** is the landing section.
+Use Products to edit/save a product, then confirm its public details page
+reflects that save. **Products → QR code** previews the link and exports PNG/SVG
+artwork. Localhost QR links are useful for development; configure a permanent
+public domain before printing customer packaging.
+
+The data directory is created as needed. A fresh root uses the committed default
+catalogue, not content from another deployment. Account creation happens under
+Users; no customer account is seeded automatically.
+
+### Step 7 — Choose production hosting and storage
+
+For deployment, follow [production build/startup](#7-production-build-and-startup)
+and the [Render/VPS/Docker instructions](#8-hosting-render-vps-docker-and-separate-frontend).
+Use one long-running Node process, HTTPS and an absolute persistent
+`CONTENT_DATA_DIR`. Copy the full source/assets/fonts with the built client;
+`dist/` alone does not contain the backend.
+
+For the simplest maintained setup, use `render.yaml`. Supply the real admin
+password privately, retain the persistent disk, and set `PUBLIC_SITE_URL` to
+the intended public domain when preparing printed product QR codes.
+
+If moving an existing site, restore its **complete matching JSON and attachment
+directory** before opening it to writes. See [backups](#9-current-data-files-uploads-and-backups).
+
+### Step 8 — Optional PostgreSQL / Supabase preparation
+
+The application is already installed after the earlier steps. If you also want
+to prepare the relational schema, follow [SQL setup](#11-sql-setup-upgrades-and-runtime-integration):
+
+- Standalone PostgreSQL: create a new empty application database, then apply the
+  canonical schema, category seed and read-only review using `psql`.
+- Supabase: use the combined, one-time `database/supabase-setup.sql` on an
+  authorized fresh project/schema. It includes the category seed.
+- Existing SQL installations: inspect the current version and apply only missing
+  numbered migrations in order; fresh setup is a separate path.
+
+The prepared schema has 24 tables. Creating them or setting `DATABASE_URL` does
+not import JSON data or activate SQL persistence. The backend adapter/cutover work
+is explained in section 11. No SQL account or Supabase Auth user replaces the
+configured website admin.
+
+For local checks before deploying, use the commands in
+[verification](#15-verification-and-code-review-results). On Windows,
+`npm run clean` uses POSIX `rm`; use `Remove-Item -Recurse -Force dist` only
+when you deliberately need to remove an old client build.
 
 ## 6. Environment variables
 
@@ -1363,6 +1547,8 @@ The database owner can still administer/import data. A future server SQL role ne
 
 ## 15. Verification and code-review results
 
+See [the dated comment/documentation review](docs/code-review-2026-12-03.md) for the scope, corrected gaps and verification evidence.
+
 ### Commands for development / CI
 
 Run these before pruning development tools:
@@ -1388,21 +1574,23 @@ npm run check:production
 
 The CI workflow is [.github/workflows/checks.yml](.github/workflows/checks.yml). It runs install, SQL drift check, types, tests, build, both dependency audits, pruning and the startup smoke test.
 
-### Results rechecked on 2 December 2026
+### Results rechecked on 3 December 2026
 
-| Check                                                        | Result                                                                                                                                               |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fresh install from a disposable copy of the committed source | `npm ci --include=dev` succeeded using Node 24.22.1 / npm 11.9.0.                                                                                    |
-| TypeScript                                                   | `npm run lint` passed.                                                                                                                               |
-| Application and database regression suite                    | 98 tests passed; no failures/skips, including four QR regressions.                                                                                   |
-| Clean build, prune and real production startup               | Passed with a disposable private store, PNG/SVG QR generation and no Vite runtime dependency.                                                        |
-| Product QR browser checks                                    | Copy link, PNG/SVG downloads, saved edits, mobile spacing, direct visits without JavaScript and static-frontend routing passed in headless Chromium. |
-| Fresh standalone schema in local PGlite                      | 24 tables, 226 columns, 16 FKs, 59 indexes, two application triggers, eight category seeds.                                                          |
-| Fresh Supabase `areva` setup in local PGlite                 | Same counts and relational contract.                                                                                                                 |
-| RLS / direct role access                                     | All 24 tables have RLS; no direct table grants to the three checked API roles.                                                                       |
-| Canonical/generated SQL                                      | `prepare_supabase_sql.cjs --check` passed without rewriting SQL.                                                                                     |
-| Locked production dependency audit                           | Zero reported advisories.                                                                                                                            |
-| Locked complete dependency audit                             | Zero reported advisories.                                                                                                                            |
+| Check                                                        | Result                                                                                                                                                     |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fresh install from a disposable copy of the committed source | `npm ci --include=dev` succeeded using Node 24.22.1 / npm 11.9.0.                                                                                          |
+| TypeScript                                                   | `npm run lint` passed.                                                                                                                                     |
+| Documented development first run                             | Passed from the fresh install: .env admin login, public/admin/warranty/product pages, Vite source transformation, QR generation and demo warranty options. |
+| Source comments                                              | 243 module-level function definitions checked; syntax-tree comparison found no executable changes in the 41 edited TS/TSX/JS files.                        |
+| Application and database regression suite                    | 98 tests passed; no failures/skips, including four QR regressions.                                                                                         |
+| Clean build, prune and real production startup               | Passed with a disposable private store, PNG/SVG QR generation and no Vite runtime dependency.                                                              |
+| Product QR browser checks (2 December 2026)                  | Copy link, PNG/SVG downloads, saved edits, mobile spacing, direct visits without JavaScript and static-frontend routing passed in headless Chromium.       |
+| Fresh standalone schema in local PGlite                      | 24 tables, 226 columns, 16 FKs, 59 indexes, two application triggers, eight category seeds.                                                                |
+| Fresh Supabase `areva` setup in local PGlite                 | Same counts and relational contract.                                                                                                                       |
+| RLS / direct role access                                     | All 24 tables have RLS; no direct table grants to the three checked API roles.                                                                             |
+| Canonical/generated SQL                                      | `prepare_supabase_sql.cjs --check` passed without rewriting SQL.                                                                                           |
+| Locked production dependency audit                           | Zero reported advisories.                                                                                                                                  |
+| Locked complete dependency audit                             | Zero reported advisories.                                                                                                                                  |
 
 Audit counts are point-in-time registry results. Re-run checks when changing dependencies, Node, database schema or hosting configuration. This review verified Linux and local SQL fixtures; it did not deploy to Render/VPS/Docker or inspect a live hosted database.
 

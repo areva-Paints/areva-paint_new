@@ -111,7 +111,7 @@ export function ShadeFilters({
     </>
   );
 }
-/* Search and filter the shared shade catalogue, then route shade selections into visualization or enquiry actions.. */
+/* Search and filter the shared shade catalogue, then route shade selections into visualization or enquiry actions. */
 export function ShadeLibrary({
   shades,
   cards = [],

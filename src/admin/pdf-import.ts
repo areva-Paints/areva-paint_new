@@ -5,6 +5,7 @@
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 GlobalWorkerOptions.workerSrc = worker;
+/* Extract bounded text for an import preview; always destroy the PDF worker, including errors. */
 export async function readPdfText(file: File): Promise<string> {
   const task = getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
   task.onPassword = () => {

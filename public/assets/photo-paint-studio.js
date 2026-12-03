@@ -139,6 +139,7 @@
       [left, bottom],
     ];
   }
+  /* Move one image-space handle without allowing an out-of-bounds or self-crossing outline. */
   function moveAreaCorner(width, height, corners, index, point) {
     size(width, height);
     if (
@@ -473,6 +474,7 @@
       },
     ],
   };
+  /* Scale each preset's architectural outline and subtract its furniture/window cutouts. */
   function presetWallRegions(width, height, roomId) {
     size(width, height);
     const polygon = (points) =>
@@ -495,6 +497,7 @@
    * small texture changes tolerable without erasing real light/shadow detail.
    */
   const selectionImages = new WeakMap();
+  /* Cache analysis-only smoothing per photograph; the displayed source pixels remain untouched. */
   function selectionImage(image) {
     if (selectionImages.has(image)) return selectionImages.get(image);
     const { width, height, data } = image,
@@ -711,6 +714,7 @@
       }
     return mask;
   }
+  /* Accumulate connected stroke segments into a copy so committed mask history stays unchanged. */
   function brushMask(width, height, mask, points, radius, erase = false) {
     if (!points.length) return new Uint8Array(mask);
     const next = new Uint8Array(mask);
@@ -783,6 +787,7 @@
     return { x: left, y: top, width: right - left, height: bottom - top, data };
   }
   const wallReferences = new WeakMap();
+  /* Cache a robust wall-wide light reference so separate brush marks retain consistent shading. */
   function wallLightReference(original, mask) {
     let refs = wallReferences.get(original);
     if (!refs) {
@@ -808,6 +813,7 @@
     refs.set(mask, reference);
     return reference;
   }
+  /* Blend validated stroke pixels in linear light, clipped by the selected wall's coverage. */
   function writeBrushLayer(original, data, boundary, layer) {
     const count = size(original.width, original.height);
     if (
@@ -855,6 +861,7 @@
     writeBrushLayer(original, data, boundary, layer);
     return data;
   }
+  /* Remove only covered brush opacity; underlying wall paint/primer and untouched layers survive. */
   function eraseBrushLayers(width, height, layers, eraser, boundary) {
     const count = size(width, height);
     if (eraser.length !== count || boundary.length !== count)
@@ -1063,6 +1070,7 @@
     const seed =
       clamp(Math.floor(point[1]), 0, height - 1) * width +
       clamp(Math.floor(point[0]), 0, width - 1);
+    /* Keep the seed-connected mask, optionally stopping at the architectural barrier map. */
     function connected(useBarrier) {
       const out = new Uint8Array(count),
         queue = new Int32Array(count);
@@ -1110,6 +1118,7 @@
     const bounded = connected(true);
     return bounded.area >= plain.area * 0.12 ? bounded.out : plain.out;
   }
+  /* Validate worker output and resample accepted model candidates back into original-image coordinates. */
   function decodeModelMasks(original, logits, scores, resized) {
     const { width, height } = original,
       count = size(width, height);
@@ -1152,6 +1161,7 @@
     }
     return candidates;
   }
+  /* Prefer a bounded seed-containing candidate, then exclude mismatched materials and refine its edges. */
   function modelWallMask(original, logits, scores, resized, point) {
     const { width, height } = original,
       count = size(width, height);
@@ -1611,6 +1621,7 @@
         ((e.clientY - r.top) * overlay.height) / r.height,
       ];
     };
+    /* Resize the displayed preview/overlay together without changing image-space masks or brush sizes. */
     function fit() {
       if (root)
         root.style.setProperty(
@@ -1651,6 +1662,7 @@
     observer?.observe(viewport);
     observer?.observe(viewport.parentElement);
     listen(window, "resize", fitSoon);
+    /* Derive control availability from selection, tool and pending work to prevent invalid actions. */
     function refresh() {
       const ready = !!original && enabled,
         wall = selectedSurface(),
@@ -1736,6 +1748,7 @@
       viewport.setAttribute("aria-busy", String(busy));
       draw();
     }
+    /* Draw transient selection/brush feedback separately from pixels used by the final download. */
     function draw() {
       oc.clearRect(0, 0, overlay.width, overlay.height);
       if (!original || view === "before") return;
@@ -1785,6 +1798,7 @@
         0,
       );
     }
+    /* Rebuild the current preview from saved wall operations, then synchronize controls and listeners. */
     function render() {
       if (!original) return;
       after = renderSelectedPreview(original, surfaces);
@@ -1811,6 +1825,7 @@
       }
       requests.clear();
     }
+    /* Match worker replies to pending requests and reject failed/timed-out work without uploading a photo. */
     function request(kind, payload = {}) {
       if (!worker) {
         worker = new Worker("/assets/wall-selector-worker.js?v=1");
@@ -1856,6 +1871,7 @@
         );
       });
     }
+    /* Normalize pixels once per image generation; stale work cannot mark a newer image ready. */
     async function encode() {
       if (encoded) return;
       const token = generation,
@@ -1940,6 +1956,7 @@
       allowedMask = paintableBuildingMask(original, body);
       return tapped;
     }
+    /* Selection stays neutral unless Paint wall mode already has an explicitly chosen shade. */
     function selectedReady() {
       failed = false;
       retryPoint = null;
@@ -1955,6 +1972,7 @@
           : "Wall selected. Make it white, choose a colour, or use Brush.",
       );
     }
+    /* Reuse preset walls or select locally with the model; only the newest image/tap may update state. */
     async function tap(point) {
       if (!original || !enabled || gesture?.painting) return;
       if (busy) {
@@ -2059,6 +2077,7 @@
         }
       }
     }
+    /* Save one undoable wall finish while preserving its ID/mask and replacing obsolete brush layers. */
     function finishWall(wall, finish) {
       if (!wall) return;
       const laterOverlap = surfaces.some(
@@ -2101,6 +2120,7 @@
         ) || null
       );
     }
+    /* Accept published palette entries; fill only the selected wall or retain brush mode for patterns. */
     function chooseColour(value) {
       const record = resolveShade(value);
       if (!record) return report("Choose a published colour from the palette.");
@@ -2128,6 +2148,7 @@
               : "Tap a wall to paint it with " + record.name + ".",
       );
     }
+    /* White preparation is an explicit selected-wall operation, never a whole-photo default. */
     function applyPrimer() {
       const wall = selectedSurface();
       if (!original || !enabled || busy || !wall) return;
@@ -2136,6 +2157,7 @@
       finishWall(wall, { primed: true, hex: null, name: "", code: "" });
       report("The selected wall is now white. Other walls keep their colours.");
     }
+    /* Cancel an unfinished gesture before switching modes; only fill mode may apply the active shade immediately. */
     function setTool(tool) {
       if (!["select", "fill", "brush", "erase"].includes(tool)) return;
       cancelStroke();
@@ -2179,6 +2201,7 @@
         }
       }
     }
+    /* Extend the gesture's image-space mask and cropped bounds using its locked wall boundary. */
     function strokeSegment(point) {
       const g = gesture;
       if (!g?.painting) return;
@@ -2224,6 +2247,7 @@
       g.last = point;
       cursor = point;
     }
+    /* Preview a gesture without committing history; erasing rebuilds the selected wall's brush layers. */
     function draftStroke() {
       paintFrame = 0;
       const g = gesture;
@@ -2258,6 +2282,7 @@
       show({ ...original, data });
       draw();
     }
+    /* Commit one completed gesture only if its image and selected wall are still current. */
     function commitStroke() {
       const g = gesture;
       if (!g?.painting) return;
@@ -2323,6 +2348,7 @@
           : "Brush marks erased inside the selected wall.",
       );
     }
+    /* Capture painting gestures against one selected wall; selection taps follow a separate path. */
     function startPointer(e) {
       if (!e.isPrimary || e.button !== 0 || !original || !enabled) return;
       if (mode !== "brush" && mode !== "erase") {
@@ -2381,6 +2407,7 @@
         if (!paintFrame) paintFrame = requestAnimationFrame(draftStroke);
       } else draw();
     }
+    /* Finish an active stroke or treat a short, unmoved pointer interaction as a wall-selection tap. */
     function endPointer(e) {
       if (gesture?.painting && gesture.id === e.pointerId) {
         strokeSegment(photoPoint(e));
@@ -2396,6 +2423,7 @@
       )
         void tap(photoPoint(e));
     }
+    /* Export painted pixels only; selection outlines, handles and pointer cursors are UI overlays. */
     function download() {
       const c = document.createElement("canvas");
       c.width = after.width;

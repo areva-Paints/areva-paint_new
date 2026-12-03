@@ -4,6 +4,7 @@
  */
 import crypto from "node:crypto";
 
+/* Defer prepared fragments until structural rewrites finish, preventing CMS text from acting as an anchor. */
 export function templateSlots() {
   const prefix = "AREVA_SLOT_" + crypto.randomUUID().replaceAll("-", "") + "_";
   const values: string[] = [];

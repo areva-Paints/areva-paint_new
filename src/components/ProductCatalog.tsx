@@ -23,7 +23,7 @@ interface ProductCatalogProps {
   onRequestQuoteForProduct: (product: Product) => void;
 }
 
-/* Coordinate category browsing and catalogue filtering with the current URL and CMS products.. */
+/* Coordinate category browsing and catalogue filtering with the current URL and CMS products. */
 export const ProductCatalog: React.FC<ProductCatalogProps> = ({
   selectedColorHex,
   selectedColorName,

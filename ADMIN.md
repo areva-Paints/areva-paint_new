@@ -1,20 +1,40 @@
 # Website administration
 
-Open `/admin` to manage the website. The admin interface has seven sections:
+Open `/admin` to manage the website. For a new computer or server, first follow
+[the full-project installation guide](README.md#5-install-the-full-project-linux-macos-and-windows).
+The admin interface has **nine sections**:
 
-| Section            | What you can manage                                                                            | Public result                     |
-| ------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------- |
-| Landing images     | Upload JPEG/PNG/WebP images, set captions and subtitles, reorder or remove slides              | Homepage carousel and React hero  |
-| Products           | Products, images, descriptions, coverage per coat, material units and recommended coats        | Catalog, product details and calculator |
-| Authorised dealers | Business name, phone, full address, city, state, PIN and service badges                        | Dealer search and enquiry routing |
-| Gallery            | Project albums, digital/social media ads and customer reviews                                                   | Public Gallery tabs               |
-| Colours & shade cards | Searchable colours and PDF shade cards                                                     | Colour library and visualizers    |
-| Activity history | Private saved-action history, upload names and update dates | Admin only |
-| Users | Create Admin, Customer, Architect and Builder accounts; disable/enable and reset passwords | Admin only |
+| Section                      | What you can manage                                                                                        | Public result                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Certifications and documents | Published PDF cards, descriptions, attachments and product/category applicability                          | Certifications, product downloads and warranty terms      |
+| Warranty registrations       | Search purchases, inspect private receipts/building photos, review applications and download decision PDFs | Reference-authorized customer history and approved PDFs   |
+| Users                        | Create Admin, Customer, Architect and Builder accounts; disable/enable and reset passwords                 | Role-scoped sign-in; account administration stays private |
+| Activity history             | Saved actions, upload names and update dates                                                               | Admin only                                                |
+| Gallery                      | Project/category albums, digital/social ads and customer reviews                                           | Public Gallery tabs                                       |
+| Colours & shade cards        | Exact shade values, explicit families/tones and reference PDFs                                             | Colour library and painting palette                       |
+| Landing images               | JPEG/PNG/WebP slides, captions, subtitles and order                                                        | Homepage carousel and React hero                          |
+| Products                     | Images, descriptions, technical/calculator fields, warranty terms and QR exports                           | Catalogue, permanent product details and calculator       |
+| Authorised dealers           | Business/contact/address/PIN details and service badges                                                    | Dealer search and enquiry routing                         |
 
-Edits first go into the browser workspace. Select **Apply to workspace** in the editor, then **Save changes** to update the public website. Existing visitors see updated content after reloading; the React site also refreshes its data on window focus. Simultaneous saves use revision checks to prevent silent overwrites. The final product cannot be deleted because the calculator needs one product. An empty custom gallery restores the original landing slides.
+Website-content edits are staged in the browser workspace. Select **Apply to
+workspace**, then **Save changes** to publish the accepted revision. An editor
+with **Save to website** can publish directly. The Users and Warranty review
+actions use their own protected APIs; they are saved independently of a pending
+website-content revision.
 
-Coverage is managed in **Products → Edit**, alongside the product details. Coverage per coat, material units, area calculation and recommended coats feed the same product list and public paint calculator. There is no separate Paint coverage tab.
+**Certifications and documents** is the landing section after sign-in.
+Existing visitors can reload to see published updates; React views also refresh
+on window focus. Simultaneous CMS saves use revision checks. Keep at least one
+product for the calculator. With no custom landing images, the original homepage
+slides remain available.
+
+Coverage, material unit, area calculation and recommended coats are managed under
+**Products → Edit** and feed the same public calculator. There is no separate
+Paint coverage tab or configured product-pricing backend.
+
+After saving, use **Products → QR code** to copy the permanent product link or
+download PNG/SVG artwork. Product IDs must stay available for printed packaging;
+set the permanent public domain before printing. See [QR setup](docs/product-qr-codes.md).
 
 ## Start and sign in
 
@@ -24,7 +44,7 @@ Coverage is managed in **Products → Edit**, alongside the product details. Cov
 
 Authentication uses an HttpOnly, SameSite=Strict cookie, an eight-hour maximum session age, a five-minute admin inactivity limit and a login attempt limit. Sessions expire when the server restarts. Use HTTPS when deployed publicly. Render is detected automatically through its platform-provided `RENDER=true` variable and trusts one proxy hop. On other hosts, if HTTPS terminates at a trusted reverse proxy, configure Express proxy trust via `TRUST_PROXY_HOPS` (for example `1` for exactly one trusted proxy) so secure cookies and origin checks use the correct protocol. Do not enable proxy trust on a server directly accessible by untrusted clients.
 
-A public demo login is available only when explicitly enabled with `ADMIN_TEST_LOGIN=true` and no `ADMIN_PASSWORD` is configured. Normal administration requires a unique configured password. This remains the server-configured recovery/admin account. Additional individual accounts are managed in Users; password recovery is performed by an admin reset rather than an email recovery service.
+A development-only test login (ignored in production) is available only when explicitly enabled with `ADMIN_TEST_LOGIN=true` and no `ADMIN_PASSWORD` is configured. Normal administration requires a unique configured password. This remains the server-configured recovery/admin account. Additional individual accounts are managed in Users; password recovery is performed by an admin reset rather than an email recovery service.
 
 ## Storage and deployment
 
@@ -32,7 +52,7 @@ Content is saved atomically to `.local/content/content.json`; uploaded images go
 
 The initial admin catalog preserves all 18 products and 13 dealers from the default embedded website. Product images embedded in the original HTML remain accessible through `/api/content/legacy-image/:index`. Existing calculator coverage is retained, including the 50 sq ft/L moisture coating. Products absent from the original calculator use the React catalog's coverage when available, otherwise coverage is marked **Not set** (stored as zero) and the product is excluded from estimates until an admin configures it. Prices are not managed here; the embedded calculator directs visitors to a dealer instead of inventing an estimate for newly added products.
 
-The original HTML source stays unchanged. Its served response receives saved content, and React components consume the same `/api/content` endpoint. The prebuilt downloadable ZIPs are separate existing artifacts; they are not regenerated on every content save.
+CMS saves update private JSON rather than rewrite the public template on disk. Each served HTML response receives saved content; React views consume the same `/api/content` snapshot. Source ZIPs are generated on demand from the maintained code/assets, exclude customer data and require admin authorization for web downloads. They are not a backup of the private content directory.
 
 ## Validation
 
@@ -114,7 +134,6 @@ SQL deployments need `database/migrations/003-gallery-reviews.sql` once; fresh s
 
 The opening homepage hero uses a shared live heading and working Products/Colour Visualizer links over a locally served, compressed room-and-paint background. The admin-managed landing carousel appears directly below it under **Latest from Areva**. Uploading or reordering Landing images changes that carousel; it does not replace the designed opening hero. The same opening hero appears in React Studio, followed by its existing room-preview and shade controls.
 
-
 ## Admin-only update dates and history
 
 Open **Activity history** to review successful sign-ins/sign-outs, image/PDF uploads, saved additions, edits, deletions, reordering and website saves. Choose **Gallery**, **Colours & shade cards**, **Landing images**, **Products** or **Authorised dealers** to see only that area’s history. Gallery includes projects, photos and ads; Colours & shade cards includes colour and PDF events. **All activity** also includes account events, general uploads and website-save summaries. Search by entry, filename or admin username, filter by action and browse pages within the selected tab. Gallery and Colours offer an extra activity-type filter. Switching tabs resets the filters and returns to the first page. Each event shows its exact local date/time and relative age (for example **3 days ago**), the signed-in admin username, changed field names and the website revision where applicable. Passwords, session tokens and complete before/after customer records are not logged.
@@ -124,7 +143,6 @@ Content cards/rows show **Updated … ago**. Hover the age for an exact timestam
 History is generated by the server and stored in a private `adminHistory` area of `CONTENT_DATA_DIR/content.json`. Content and its save-history events are written together with the existing atomic rename. Public content/HTML and even the admin content payload omit that private area; only authenticated **GET /api/admin/history** returns it. There is no UI/API for editing or clearing history. Operator filesystem access can still alter the file, so this is operational history, not a tamper-proof compliance log.
 
 The same persistent disk/backup requirements apply. Keep the entire content file when backing up; a future PostgreSQL migration must preserve history separately from public CMS data. The history is not silently trimmed. It follows the current single-process JSON store model. Separate created admin accounts are identified by their own username. If several people share the same credentials, history cannot distinguish those people. Run `node --import tsx --test tests/admin-history.test.mjs` for privacy, change detection, filtering, revision conflicts and restart checks.
-
 
 ## Product technical fields and warranty
 
@@ -152,12 +170,12 @@ Only the header banners of the visualizer, calculator, gallery, services, About,
 
 A **Logout** button appears in the top bar and sidebar. It invalidates the current admin session and clears its cookie; unsaved content prompts before leaving. **Users → Create user** is available only after admin sign-in. Enter full name, unique username, optional email, role and an initial password of 12–128 characters. Share credentials privately. Only admins can create accounts; there is no public registration endpoint.
 
-| Role | Sign-in location | Permissions |
-| --- | --- | --- |
-| Admin | Admin tab or `/admin` | Manage website content, history and all created users |
-| Customer | Public Customer tab | Sign in to own account; no admin access |
-| Architect | Public Architect tab | Sign in to own account; no admin access |
-| Builder | Public Builder tab | Sign in to own account; no admin access |
+| Role      | Sign-in location      | Permissions                                           |
+| --------- | --------------------- | ----------------------------------------------------- |
+| Admin     | Admin tab or `/admin` | Manage website content, history and all created users |
+| Customer  | Public Customer tab   | Sign in to own account; no admin access               |
+| Architect | Public Architect tab  | Sign in to own account; no admin access               |
+| Builder   | Public Builder tab    | Sign in to own account; no admin access               |
 
 Created accounts can use their username or optional email, case-insensitively. The selected public account type must match the stored role. The Admin tab opens the dedicated admin portal. Public sign-in now checks real server credentials instead of the template's demo login. This does not add order fulfilment, saved cross-device project data or payments to the public account welcome screen.
 
@@ -169,7 +187,6 @@ Both the HTML site and React Studio support account sign-in/logout. In a split S
 
 Back up the entire content file and keep its persistent disk. Existing created accounts survive restarts/redeployments only when that storage survives. Future PostgreSQL migration must include private user credentials/roles and session-revocation versions, alongside the separate activity events. Run `node --import tsx --test tests/users.test.mjs` for authorization, role separation, password storage, collision checks, session revocation, privacy and restart checks.
 
-
 ## Security and operations review (14 November 2026)
 
 See [security-review.md](docs/security-review.md). Admin/auth writes require JSON and same-origin browser requests; upload authentication runs before large request parsing. Production ignores `ADMIN_TEST_LOGIN`. Source manifests and every ZIP path now require admin authentication. Session expiry, role separation, user disable/reset revocation and existing save-conflict protection remain in place.
@@ -178,20 +195,17 @@ Enquiries submitted to the API now persist privately in `CONTENT_DATA_DIR/enquir
 
 Use one Node process with persistent private storage. Session/rate-limit maps are local to that process. The SQL schema and migration 005 include private-access guardrails, but no database connection or live migration was performed. Changing a SQL file alone does not move the site's records. Warranty Registration now has a separately documented demo-only entry flow; real OTP delivery remains deferred.
 
-
 ## Warranty registrations
 
 Open **Warranty registrations** to search the private registration table by reference, customer/mobile, product/type, dealer/invoice, batch, site or notes. Filter by product type and select **View details** to read all fields and download the private purchase receipt. This view is separate from CMS Save changes. New demo entries start pending review. Admins can now record a manual purchase decision while leaving mobile verification unchanged; certificates are not generated.
 
 The public **Warranty Registration** tab opens `/warranty`: mobile → displayed demo code **123456** → full product/dealer/site form → required private receipt → reference confirmation. No SMS/WhatsApp message is sent. Back up `warranties.json`, `warranty-uploads.json` and `warranty-receipts/` under the persistent data directory. Fresh SQL now has 20 tables; existing 19-table installations need migration 006. The website still uses JSON until the database adapter is implemented. See [warranty-registration.md](docs/warranty-registration.md) for all fields, guardrails, configuration and the later Meta integration.
 
-
 ### Warranty approvals and date filters — 15 November 2026
 
 In **Warranty registrations → View / review → Review & approval**, choose a decision and add notes. Approving requires confirmation that the purchase and private receipt have been reviewed; a missing receipt blocks approval. Rejection and information requests require a reason. Save the review using the decision button. The record shows its actual status, reviewer/time and review history. Demo OTP flags stay unverified even after manual approval, and no notification or warranty start date is generated.
 
 Use **Review status**, **Date field**, **From date** and **To date** alongside search/product type. Registration-date boundaries are inclusive in IST; Purchase date filters use the saved purchase date. Either date can be open-ended; Reset filters clears all selections. Existing SQL databases that already have migration 006 need **007-warranty-review-and-filters.sql** once; current runtime data continues to use the private JSON store.
-
 
 ### Final decisions and PDFs — 15 November 2026
 

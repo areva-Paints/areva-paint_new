@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+/* Walk to an existing ancestor and resolve symlinks even when the final data directory is not created yet. */
 function physicalLocation(location: string, seen = new Set<string>()): string {
   let ancestor = path.resolve(location);
   const remaining: string[] = [];

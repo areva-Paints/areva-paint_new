@@ -10,7 +10,7 @@ interface InspirationGalleryProps {
   onOpenVisualizer: () => void;
 }
 
-/* Host the Projects, Ads & Campaigns and Customer Reviews Gallery tabs, keeping the active tab visibly selected.. */
+/* Host the Projects, Ads & Campaigns and Customer Reviews Gallery tabs, keeping the active tab visibly selected. */
 export const InspirationGallery: React.FC<InspirationGalleryProps> = ({
   onSelectColor,
   onOpenVisualizer,

@@ -10,7 +10,7 @@ interface GrandCtaBannerProps {
   onOpenDownload?: () => void;
 }
 
-/* Render the public enquiry call to action using the shared brand palette.. */
+/* Render the public enquiry call to action using the shared brand palette. */
 export const GrandCtaBanner: React.FC<GrandCtaBannerProps> = ({
   onOpenVisualizer,
   onOpenEnquiry,

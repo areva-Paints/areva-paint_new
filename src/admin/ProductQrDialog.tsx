@@ -14,6 +14,7 @@ type QrDetails = {
   configuredPublicUrl: boolean;
 };
 
+/* Generate artwork only for a saved product and release its temporary image URL when closed. */
 export function ProductQrDialog({
   product,
   onClose,

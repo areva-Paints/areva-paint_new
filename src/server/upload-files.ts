@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+/* Check supported format signatures and the PDF end marker; this is not a full document/image decoder. */
 export function supportedFileBytes(bytes: Buffer, mime: string): boolean {
   if (bytes.length < 12) return false;
   if (mime === "application/pdf")
@@ -50,6 +51,7 @@ export function uploadedBytes(directories: string[]): number {
   return total;
 }
 
+/* Receipts and building photos share one private quota rather than separate storage allowances. */
 export function warrantyUploadBytes(dataDirectory: string): number {
   return uploadedBytes(
     ["warranty-receipts", "warranty-site-photos"].map((folder) =>

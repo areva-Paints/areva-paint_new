@@ -15,7 +15,7 @@ interface HeroSliderProps {
   onOpenLiveAR?: () => void;
 }
 
-/* Display CMS landing images with slide navigation and timer cleanup when the component unmounts.. */
+/* Display CMS landing images with slide navigation and timer cleanup when the component unmounts. */
 export const HeroSlider: React.FC<HeroSliderProps> = ({
   onOpenVisualizer,
   onExploreProducts,

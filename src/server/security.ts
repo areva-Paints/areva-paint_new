@@ -118,8 +118,9 @@ export const publicCors: RequestHandler = (req, res, next) => {
   next();
 };
 
-// Bounded fixed windows: never evict an active blocked IP to admit a new one.
-// This is a single-process backstop; multi-instance hosting needs a shared limiter.
+/* Bound fixed-window counters without evicting an active blocked IP to admit a new one.
+ * Counters are process-local; multiple application instances would need shared limits.
+ */
 export function rateLimit(
   max: number,
   windowMs: number,

@@ -7,6 +7,7 @@ import React, { useId, useState } from "react";
 import type { Product } from "../types";
 import type { CertificationDocument } from "./content-types";
 
+/* Stage product-specific or category-wide PDF assignments with the parent product revision. */
 export function ProductWarrantyTermsFields({
   product,
   documents,

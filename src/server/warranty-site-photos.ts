@@ -19,12 +19,16 @@ import type { ReceiptInfo } from "../warranty/types";
 
 export const MAX_BUILDING_PHOTOS = 5;
 const maxBytes = DOCUMENT_MAX_BYTES;
+/* Store photo bytes privately; public catalogue uploads use a different directory. */
 const directory = () => path.join(dataDir, "warranty-site-photos");
+/* Track pending ownership until the enclosing registration consumes the upload. */
 const metadata = () => path.join(dataDir, "warranty-site-uploads.json");
+/* Accept only a generated identifier, never an arbitrary path supplied by the browser. */
 const uuid = (value: unknown): value is string =>
   typeof value === "string" &&
   /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
 type Upload = { photo: ReceiptInfo; session: string; until: number };
+/* A fresh data root has no pending uploads; existing metadata must remain readable JSON. */
 const read = (): Record<string, Upload> =>
   fs.existsSync(metadata())
     ? JSON.parse(fs.readFileSync(metadata(), "utf8"))
@@ -69,6 +73,7 @@ function prune(): Record<string, Upload> {
   return uploads;
 }
 
+/* Validate the bounded, distinct photo IDs against this session and existing private files. */
 export function validateSitePhotos(
   ids: unknown,
   session: string,
@@ -96,6 +101,7 @@ export function validateSitePhotos(
   });
 }
 
+/* Remove pending ownership only; the saved registration now owns the unchanged photo files. */
 export function consumeSitePhotos(photos: ReceiptInfo[]) {
   if (!photos.length) return;
   const uploads = read();
@@ -103,6 +109,7 @@ export function consumeSitePhotos(photos: ReceiptInfo[]) {
   writePrivateJson(metadata(), uploads);
 }
 
+/* Authenticate before parsing image bodies; enforce shared quota and session ownership on every action. */
 export function createBuildingPhotoRouter(
   requireWarranty: express.RequestHandler,
   sessionKey: (req: express.Request) => string,

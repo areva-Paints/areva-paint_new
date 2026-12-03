@@ -35,7 +35,7 @@ function ReviewImage({ review }: { review: GalleryReview }) {
     </a>
   );
 }
-/* Present CMS-managed customer reviews with optional portrait fallbacks and consistent Gallery card styling.. */
+/* Present CMS-managed customer reviews with optional portrait fallbacks and consistent Gallery card styling. */
 export function GalleryReviews({ reviews }: { reviews: GalleryReview[] }) {
   const sorted = reviews
     .map((review, index) => ({ review, index }))

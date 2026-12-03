@@ -51,7 +51,7 @@ export const EXPLORE_AREVA_RESOURCES = [
   },
 ] as const;
 
-/* Render the About Areva resource hub and its direct links to story, dealers, documents, support, warranty entry and admin access.. */
+/* Render the About Areva resource hub and its direct links to story, dealers, documents, support, warranty entry and admin access. */
 export function ExploreAreva({
   resolveLink = (path) => path,
 }: {

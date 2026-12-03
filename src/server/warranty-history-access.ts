@@ -18,6 +18,7 @@ const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const hash = /^[a-f0-9]{64}$/;
 const maximumRows = 10000;
 const retentionMs = 90 * 24 * 60 * 60000;
+/* Keep successful-lookup aggregates beside private records, outside all public static roots. */
 const file = () => path.join(dataDir, "warranty-history-access.json");
 
 /* Aggregate by registration/session and expire only audit rows, never purchases. */

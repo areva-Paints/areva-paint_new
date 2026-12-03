@@ -46,6 +46,7 @@ declare global {
   }
 }
 let pending: Promise<NonNullable<Window["ArevaPaintStudio"]>> | null = null;
+/* Share one in-flight controller import; clear a failed attempt so the visitor can retry. */
 export function loadPhotoPainter() {
   if (window.ArevaPaintStudio?.version === 9)
     return Promise.resolve(window.ArevaPaintStudio);

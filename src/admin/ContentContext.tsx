@@ -19,6 +19,7 @@ const StatusContext = createContext({
 });
 /* Read the public CMS snapshot from the nearest content provider. */
 export const useSiteContent = () => useContext(Context);
+/* Expose loading/retry state separately so a failed read is not mistaken for an empty catalogue. */
 export const useContentStatus = () => useContext(StatusContext);
 /* Load public content and keep consumers in sync with saved-content notifications. */
 export function ContentProvider({ children }: { children: React.ReactNode }) {

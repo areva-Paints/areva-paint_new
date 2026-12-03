@@ -31,6 +31,7 @@ const ROOM_NAMES: Record<string, string> = {
   "modern-villa": "Exterior",
   "office-studio": "Office",
 };
+/* Mount the shared painter once and synchronize room uploads, current shade and published palette data. */
 export const ColorVisualizer: React.FC<ColorVisualizerProps> = ({
   selectedColorHex,
   selectedColorName,

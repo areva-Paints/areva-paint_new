@@ -16,10 +16,11 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
+      /* Some hosted development environments cannot use file watching.
+       * Keep the explicit opt-out separate from production's static Express delivery.
+       */
       hmr: process.env.DISABLE_HMR !== "true",
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      /* Disable the watcher together with HMR; normal local development keeps both enabled. */
       watch: process.env.DISABLE_HMR === "true" ? null : {},
     },
   };

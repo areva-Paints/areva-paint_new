@@ -10,7 +10,7 @@ interface ColorTickerProps {
   onOpenVisualizer: () => void;
 }
 
-/* Render the decorative scrolling shade strip used in the optional React studio.. */
+/* Render the decorative scrolling shade strip used in the optional React studio. */
 export const ColorTicker: React.FC<ColorTickerProps> = ({
   onSelectColor,
   onOpenVisualizer,

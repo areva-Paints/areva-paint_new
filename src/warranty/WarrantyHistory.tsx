@@ -25,6 +25,7 @@ import {
   type WarrantyHistoryResponse,
 } from "./types";
 
+/* Keep calendar-only purchase dates stable while formatting timestamps in the site's Indian timezone. */
 const displayDate = (value: string) =>
   new Date(
     value.length === 10 ? value + "T12:00:00Z" : value,
@@ -35,6 +36,7 @@ const displayDate = (value: string) =>
     timeZone: "Asia/Kolkata",
   });
 
+/* Look up full references against the current login phone and offer approved-report actions. */
 export function WarrantyHistory({
   phone,
   hasDraft,

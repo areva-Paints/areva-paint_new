@@ -19,6 +19,7 @@ function bounded(value: unknown): string[] {
   ].slice(-WARRANTY_HISTORY_LIMIT);
 }
 
+/* Merge bounded local references with this visit's unsaved fallback; references alone grant no access. */
 export function readWarrantyReferences(): string[] {
   try {
     remembered = bounded([

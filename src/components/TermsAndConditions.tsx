@@ -7,6 +7,7 @@ import { useSiteContent } from "../admin/ContentContext";
 import { CATEGORIES } from "../data/paintsData";
 import { initializeTerms } from "../../public/assets/terms-conditions.js";
 
+/* Render published warranty PDFs and let the shared controller filter by product or category. */
 export function TermsAndConditions({
   content: supplied,
 }: {

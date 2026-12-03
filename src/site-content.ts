@@ -5,6 +5,7 @@
 import type { SiteContent } from "./admin/content-types";
 // The existing public Render Static Site and admin Web Service must read one store.
 // Other deployments can select their shared backend at build time.
+/* Resolve a build-time backend choice or the maintained Render compatibility mapping. */
 export function contentOrigin(): string {
   const configured = import.meta.env.VITE_CONTENT_ORIGIN?.trim();
   if (configured) return new URL(configured).origin;
@@ -12,9 +13,11 @@ export function contentOrigin(): string {
     return "https://areva-paint-new-admin.onrender.com";
   return window.location.origin;
 }
+/* Keep public API/navigation links attached to that same backend origin. */
 export function contentUrl(path: string): string {
   return new URL(path, contentOrigin()).href;
 }
+/* Resolve backend-relative public media for split hosting without altering the stored CMS snapshot. */
 export function resolveContentImages(content: SiteContent): SiteContent {
   const resolve = (path: string) =>
     path.startsWith("/") ? contentUrl(path) : path;

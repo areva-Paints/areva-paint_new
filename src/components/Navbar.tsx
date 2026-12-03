@@ -35,7 +35,7 @@ interface NavbarProps {
   activeSection: string;
 }
 
-/* Provide public navigation and the illustrated More menu with responsive dismissal and active-section styling.. */
+/* Provide public navigation and the illustrated More menu with responsive dismissal and active-section styling. */
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenVisualizer,
   onOpenCalculator,
