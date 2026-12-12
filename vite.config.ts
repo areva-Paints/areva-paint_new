@@ -10,6 +10,8 @@ import { defineConfig } from "vite";
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
+    // Serve PDF.js directly in development. The content server blocks .vite URLs.
+    optimizeDeps: { exclude: ["pdfjs-dist"] },
     // The server-rendered catalogue also uses the React catalogue's PDF dialog.
     build: {
       rolldownOptions: {

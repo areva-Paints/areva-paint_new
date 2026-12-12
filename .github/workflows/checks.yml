@@ -18,8 +18,9 @@ jobs:
       - name: Verify generated SQL matches its source
         run: node scripts/prepare_supabase_sql.cjs --check
       - run: npm run lint
-      - run: npm test
+      # Production route checks serve the built client from dist.
       - run: npm run build
+      - run: npm test
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=moderate
       - name: Audit build and test dependencies
