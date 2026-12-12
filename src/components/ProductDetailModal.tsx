@@ -190,7 +190,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </a>
               </div>
               <iframe
-                src={product.specSheetUrl}
+                src={product.specSheetUrl + "?view=inline"}
                 title={product.name + " product specification PDF"}
                 className="w-full h-[min(70vh,720px)] rounded-xl border border-stone-200 bg-stone-100"
                 loading="lazy"
