@@ -54,6 +54,7 @@ export function legacyPage() {
     esc(p.description),
     [esc(p.tagline), ...getProductDisplayDetails(p).map(([label,value])=>esc(`${label}: ${value}`)), ...Object.entries({ Finish: p.sheen, 'Recoat time': p.specs.recoatTime, 'Thinner / cleaning medium': p.specs.thinnedWith, 'Surface preparation': p.specs.surfacePreparation, 'Recommended surfaces': p.specs.recommendedSurfaces.join(', '), 'VOC level': p.vocLevel, Washability: p.washability, Warranty: productWarrantyText(p) }).filter(([,value])=>value).map(([label,value])=>esc(`${label}: ${value}`))],
     esc(p.image),
+    p.specSheetUrl || null,
   ]);
   const coverage = c.products
     .filter((p) => p.coverageSqFtPerLiter > 0)

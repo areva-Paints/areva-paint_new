@@ -39,7 +39,7 @@ export function ProductSpecificationPdfField({
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));
         reader.onerror = () => reject(Error("The PDF could not be read."));
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(file.slice(0, file.size, "application/pdf"));
       });
       const response = await fetch("/api/admin/pdf-upload", {
         method: "POST",
@@ -64,7 +64,7 @@ export function ProductSpecificationPdfField({
 
   return (
     <section className="adm-product-technical" aria-label="Product specification PDF">
-      <h3>Product specification PDF</h3>
+      <h3>Specifications</h3>
       <p className="adm-muted">
         Upload the technical data sheet for {productName || "this product"}.
         Customers can view it from the product details opened by “View specifications & photo”.
@@ -89,7 +89,7 @@ export function ProductSpecificationPdfField({
         />
         {url && (
           <>
-            <a className="adm-secondary" href={url} target="_blank" rel="noopener noreferrer">
+            <a className="adm-secondary" href={url + "?view=inline"} target="_blank" rel="noopener noreferrer">
               <FileText size={15} /> Preview uploaded PDF <ExternalLink size={13} />
             </a>
             <button type="button" className="adm-secondary" disabled={busy} onClick={() => onChange("")}>

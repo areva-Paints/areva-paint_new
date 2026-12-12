@@ -133,13 +133,14 @@ export function referenceLayout(html: string, content: SiteContent) {
         `${opening.slice(0, -1)} data-ref-view="${id}">${id === "products" ? "<div data-ref-category-hero hidden></div>" : ""}<div class="ref-page-banner"><div class="wrap"><span class="ref-eyebrow">HOME / ${eyebrow.toUpperCase()}</span><h1>${title}${accent ? `<em>${accent}</em>` : ""}</h1><p>${copy}</p></div></div>`,
     );
   }
+  const productDocuments = { ...content, certifications: content.certifications.filter(item => item.type !== 'warranty') };
   const specs = content.products.map((p) => {
     const fields = getProductDisplayDetails(p);
-    return `<dl class="ref-product-specs">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>` + renderToStaticMarkup(createElement(ProductDocumentDownloads, { content, productId: p.id }));
+    return `<dl class="ref-product-specs">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>` + renderToStaticMarkup(createElement(ProductDocumentDownloads, { content: productDocuments, productId: p.id }));
   });
   const json = inlineJson(specs);
   const warrantyHtml = inlineJson(content.products.map((product) => renderToStaticMarkup(createElement(ProductWarrantyBadge, { product }))));
-  const documentHtml = inlineJson(content.products.map((product) => renderToStaticMarkup(createElement(ProductDocumentDownloads, { content, productId: product.id }))));
+  const documentHtml = inlineJson(content.products.map((product) => renderToStaticMarkup(createElement(ProductDocumentDownloads, { content: productDocuments, productId: product.id }))));
   html = html.replace('<ul id="dSec"></ul></div>', '<ul id="dSec"></ul></div><div id="refProductDocuments"></div>');
   html = html.replace('$("#dSec").innerHTML = p[3].map(s=>"<li>"+s+"</li>").join("");', '$("#dSec").innerHTML = p[3].map(s=>"<li>"+s+"</li>").join(""); $("#refProductDocuments").innerHTML=REFERENCE_PRODUCT_DOC_HTML[i]||"";');
   html = html.replace(
@@ -162,7 +163,7 @@ export function referenceLayout(html: string, content: SiteContent) {
   $("#listTitle").textContent=sel.c===null?"All products":"Our "+cats[sel.c][0];
   $("#showAll").hidden=sel.c===null;
   $("#showAll").textContent="All product types";
-  $("#grid").innerHTML=list.map(([p,i])=>{const c=cats[p[1]];return '<article class="card ref-category-product"><div class="product-copy">'+(REFERENCE_PRODUCT_HEADER_HTML[i]||'')+'<p>'+p[2]+'</p>'+(REFERENCE_PRODUCT_SPEC_HTML[i]||'')+'<button class="btn btn-line" data-p="'+i+'">View specifications &amp; photo</button></div><div class="ref-badge-panel"><button type="button" class="ref-product-badge ref-flip-badge" data-product-flip data-product-name="'+p[0]+'" aria-label="Show product photo for '+p[0]+'" aria-pressed="false"'+(p[4]?'':' disabled')+'><span class="ref-flip-inner" aria-hidden="true"><span class="ref-flip-face ref-flip-front"><span class="ref-badge-brand">AREVA<small>PAINTS</small></span><strong>'+p[0].replace(/^Areva\\s+/i,'')+'</strong></span>'+(p[4]?'<span class="ref-flip-face ref-flip-back"><img class="ref-flip-photo" src="'+p[4]+'" alt="" loading="lazy" decoding="async"></span>':'')+'</span></button></div></article>'}).join("")||'<div class="ref-catalog-empty"><h3>New products are on the way</h3><p>Contact our team for guidance on this product category.</p><a class="btn btn-main" href="#contact">Enquire now</a></div>';
+  $("#grid").innerHTML=list.map(([p,i])=>{const c=cats[p[1]];return '<article class="card ref-category-product"><div class="product-copy">'+(REFERENCE_PRODUCT_HEADER_HTML[i]||'')+'<p>'+p[2]+'</p>'+(REFERENCE_PRODUCT_SPEC_HTML[i]||'')+(p[5]?'<a class="btn btn-line" target="_blank" rel="noopener noreferrer" href="'+p[5]+'?view=inline">View specifications &amp; photo</a>':'<button class="btn btn-line" data-p="'+i+'">View specifications &amp; photo</button>')+'</div><div class="ref-badge-panel"><button type="button" class="ref-product-badge ref-flip-badge" data-product-flip data-product-name="'+p[0]+'" aria-label="Show product photo for '+p[0]+'" aria-pressed="false"'+(p[4]?'':' disabled')+'><span class="ref-flip-inner" aria-hidden="true"><span class="ref-flip-face ref-flip-front"><span class="ref-badge-brand">AREVA<small>PAINTS</small></span><strong>'+p[0].replace(/^Areva\\s+/i,'')+'</strong></span>'+(p[4]?'<span class="ref-flip-face ref-flip-back"><img class="ref-flip-photo" src="'+p[4]+'" alt="" loading="lazy" decoding="async"></span>':'')+'</span></button></div></article>'}).join("")||'<div class="ref-catalog-empty"><h3>New products are on the way</h3><p>Contact our team for guidance on this product category.</p><a class="btn btn-main" href="#contact">Enquire now</a></div>';
 }`,
   );
   const categoryData = inlineJson(
