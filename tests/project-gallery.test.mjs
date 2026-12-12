@@ -265,6 +265,29 @@ test("project gallery publishes real albums, validates photos, preserves timesta
       "Categories survive a server restart",
     );
     assert.equal((await req(image)).status, 200);
+    // Small container signatures exercise upload routing without shipping video files.
+    const mp4 = "data:video/mp4;base64," +
+      Buffer.from("000000146674797069736f6d0000000069736f6d76696465", "hex").toString("base64");
+    const webm = "data:video/webm;base64," +
+      Buffer.from("1a45dfa34282847765626d565f565039", "hex").toString("base64");
+    const upload = (section, data) => req("/api/admin/upload", "POST", { section, data });
+    assert.equal((await upload("products", mp4)).status, 400);
+    assert.equal((await upload("galleryAds", mp4.replace("mp4", "webm"))).status, 400);
+    const movie = await (await upload("galleryProjects", mp4)).json();
+    const ad = await (await upload("galleryAds", webm)).json();
+    assert.match(movie.url, /\.mp4$/);
+    assert.match(ad.url, /\.webm$/);
+    assert.equal((await req(movie.url)).headers.get("content-type"), "video/mp4");
+    assert.equal((await req(ad.url)).headers.get("content-type"), "video/webm");
+    c = await save({
+      ...c,
+      galleryProjects: [{ ...project, photos: [{ id: "movie", image: movie.url }, ...project.photos] }],
+      galleryAds: [{ id: "campaign", title: "Video campaign", image: ad.url, channel: "digital" }],
+    });
+    html = await (await req("/assets/aistudio/areva-paints_a2364c60.html")).text();
+    assert.ok(html.includes(`<video src="${movie.url}"`));
+    assert.ok(html.includes(`<video src="${ad.url}"`));
+    assert.ok(html.includes("3 items"));
     c = await save({ ...c, galleryProjects: [] });
     html = await (
       await req("/assets/aistudio/areva-paints_a2364c60.html")

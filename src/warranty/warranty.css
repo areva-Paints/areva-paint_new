@@ -157,6 +157,14 @@
   outline: 3px solid #9564bc;
   outline-offset: 3px;
 }
+.wr-demo [data-demo-code] {
+  display: block;
+  flex-basis: 100%;
+  font: 700 2rem/1.2 monospace;
+  letter-spacing: .14em;
+  color: #421660;
+  user-select: all;
+}
 .wr-demo {
   display: flex;
   align-items: center;

@@ -14,6 +14,7 @@ import {
   CATALOGUE_IMAGE_MAX_BYTES,
 } from "../data/uploadLimits";
 import { writePrivateUpload } from "../server/storage";
+import { galleryVideo } from "../data/galleryMedia";
 import { prepareCertifications } from "./certification-store";
 import { validContactPhone } from "../data/contactDetails";
 import { GALLERY_PROJECT_CATEGORIES } from "../data/galleryCategories";
@@ -258,13 +259,13 @@ function validate(c: SiteContent) {
       !ids(project.photos)
     )
       throw new ValidationError(
-        "Each project needs a name and 1–20 photos. Location and description are optional.",
+        "Each project needs a name and 1–20 photos or videos. Location and description are optional.",
       );
     for (const photo of project.photos) {
       photo.caption ??= "";
       if (!image(photo.image) || !text(photo.caption, 300))
         throw new ValidationError(
-          "Project photos need a valid image; captions are optional.",
+          "Project media needs a valid image or video; captions are optional.",
         );
     }
   }
@@ -292,7 +293,7 @@ function validate(c: SiteContent) {
       (ad.link && !webLink(ad.link))
     )
       throw new ValidationError(
-        "Each ad needs a title, Digital or Social media channel, and an image or HTTPS video/post link. Description is optional.",
+        "Each ad needs a title, Digital or Social media channel, and an image, uploaded video or HTTPS video/post link. Description is optional.",
       );
   }
   if (
@@ -497,22 +498,23 @@ function validate(c: SiteContent) {
       );
   }
   /* Reject references to missing public uploads instead of saving broken CMS media. */
+  const gallery = new Set<{ image: string }>([...c.galleryProjects.flatMap((p) => p.photos), ...c.galleryAds]);
   for (const image of [
     ...c.landingImages,
     ...c.products,
-    ...c.galleryProjects.flatMap((p) => p.photos),
-    ...c.galleryAds,
+    ...gallery,
     ...c.galleryReviews,
   ]) {
     if (
       image.image.startsWith("/uploads/") &&
-      (!/^\/uploads\/[a-f0-9-]+\.(png|jpeg|webp)$/.test(image.image) ||
+      ((!/^\/uploads\/[a-f0-9-]+\.(png|jpeg|webp)$/.test(image.image) &&
+        !(gallery.has(image) && galleryVideo(image.image))) ||
         !fs.existsSync(
           path.join(dataDir, "uploads", path.basename(image.image)),
         ))
     )
       throw new ValidationError(
-        "An uploaded image is missing. Edit the affected entry and upload it again before saving.",
+        "An uploaded media file is missing. Edit the affected entry and upload it again before saving.",
       );
   }
 }
@@ -741,7 +743,7 @@ function uploadedActivity(
       adminActor(req),
       "uploaded",
       section,
-      name || (pdf ? "PDF uploaded" : "Image uploaded"),
+      name || (pdf ? "PDF uploaded" : galleryVideo(url) ? "Video uploaded" : "Image uploaded"),
       { fileUrl: url, bytes },
     ),
   );
@@ -785,28 +787,29 @@ contentRouter.post("/admin/pdf-upload", (req, res) => {
   );
   res.status(201).json({ url: "/uploads/" + name });
 });
-/* POST /admin/upload: Validate supported image bytes and storage budget before assigning a server filename. */
+/* POST /admin/upload: Validate supported image and gallery video bytes and storage budget before assigning a server filename. */
 contentRouter.post("/admin/upload", (req, res) => {
-  const match =
-    typeof req.body.data === "string" &&
-    req.body.data.match(
-      /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/,
-    );
-  if (!match)
-    return res.status(400).json({ error: "Choose a JPEG, PNG or WebP image." });
-  const bytes = Buffer.from(match[2], "base64");
+  const match = typeof req.body.data === "string" &&
+    req.body.data.match(/^data:(image\/(?:png|jpeg|webp)|video\/(?:mp4|webm));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) return res.status(400).json({ error: "Choose a supported image or gallery video." });
+  const [, mime, encoded] = match;
+  const video = mime.startsWith("video/");
+  if (video && !["galleryProjects", "galleryAds"].includes(req.body.section))
+    return res.status(400).json({ error: "Videos are only supported for projects and campaigns." });
+  const bytes = Buffer.from(encoded, "base64");
   if (bytes.length > CATALOGUE_IMAGE_MAX_BYTES || bytes.length < 12)
-    return res
-      .status(400)
-      .json({ error: "Image must be between 12 bytes and 25 MB." });
-  const valid = supportedFileBytes(bytes, "image/" + match[1]);
-  if (!valid)
-    return res
-      .status(400)
-      .json({ error: "Image content does not match its file type." });
+    return res.status(400).json({ error: "File must be between 12 bytes and 25 MB." });
+  const valid = mime === "video/mp4"
+    ? bytes.toString("ascii", 4, 8) === "ftyp" && bytes.readUInt32BE(0) >= 16 &&
+      bytes.readUInt32BE(0) <= bytes.length && bytes.includes(Buffer.from("vide"))
+    : mime === "video/webm"
+      ? bytes.readUInt32BE(0) === 0x1a45dfa3 && bytes.subarray(0, 256).includes(Buffer.from("webm")) &&
+        bytes.includes(Buffer.from("V_"))
+      : supportedFileBytes(bytes, mime);
+  if (!valid) return res.status(400).json({ error: "File content does not match its file type." });
   const dir = path.join(dataDir, "uploads");
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const name = crypto.randomUUID() + "." + match[1];
+  const name = crypto.randomUUID() + "." + mime.split("/")[1];
   if (!uploadCapacity(dir, bytes.length))
     return res.status(507).json({
       error: "Upload storage is full. Contact the website administrator.",
@@ -863,7 +866,7 @@ export function uploads() {
       return res.sendStatus(400);
     }
     if (
-      !/^\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\.(?:pdf|png|jpeg|webp)$/.test(
+      !/^\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\.(?:pdf|png|jpeg|webp|mp4|webm)$/.test(
         name,
       )
     )

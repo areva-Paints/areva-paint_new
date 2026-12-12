@@ -314,6 +314,29 @@ export function CertificationsManager({
                 id={item.id}
                 fallback={item.updatedAt}
               />
+              {!item.published && item.attachments.length > 0 && (
+                <button
+                  type="button"
+                  className="adm-primary"
+                  disabled={locked}
+                  aria-label={`Show ${item.title} on website`}
+                  onClick={async () => {
+                    setSaving(true);
+                    try {
+                      await onPublish({
+                        ...content,
+                        certifications: items.map((row) =>
+                          row.id === item.id ? { ...row, published: true } : row,
+                        ),
+                      });
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                >
+                  Show on website
+                </button>
+              )}
               <div className="adm-row-actions">
                 <button
                   type="button"
@@ -650,7 +673,7 @@ export function CertificationsManager({
             </button>
             <button type="submit" className="adm-primary" disabled={locked}>
               <Save size={16} />
-              {saving ? "Saving…" : "Save document card"}
+              {saving ? "Saving…" : draft?.published ? "Save and publish" : "Save as hidden"}
             </button>
           </div>
         </form>

@@ -1,3 +1,4 @@
+import { galleryCount, galleryVideo } from "../data/galleryMedia";
 /*
  * Filter CMS projects by category and open ordered album photos in an accessible dialog.
  * Unavailable images retain descriptive fallbacks.
@@ -36,6 +37,15 @@ function GalleryImage(props: React.ImgHTMLAttributes<HTMLImageElement>) {
   useEffect(() => {
     setUnavailable(false);
   }, [props.src]);
+  if (galleryVideo(props.src)) {
+    const player = Boolean(props.className);
+    return <>
+      <video key={props.src} className={props.className} src={props.src}
+        controls={player} muted={!player} playsInline preload="metadata"
+        aria-label={props.alt} />
+      {!player && <span className="pg-play">▶ Video</span>}
+    </>;
+  }
   return (
     <>
       <img
@@ -220,7 +230,7 @@ export function ProjectGallery() {
                       type="button"
                       className="pg-card"
                       aria-haspopup="dialog"
-                      aria-label={`View ${title}, ${projectPhotos.length} ${projectPhotos.length === 1 ? "photo" : "photos"}`}
+                      aria-label={`View ${title}, ${galleryCount(projectPhotos)}`}
                       onClick={() => {
                         setPhotoIndex(0);
                         setSelectedId(project.id);
@@ -238,8 +248,7 @@ export function ProjectGallery() {
                         </span>
                         <span className="pg-photo-count">
                           <Images aria-hidden="true" />
-                          {projectPhotos.length}{" "}
-                          {projectPhotos.length === 1 ? "photo" : "photos"}
+                          {galleryCount(projectPhotos)}
                         </span>
                       </span>
                       <span className="pg-card-body">
@@ -319,6 +328,7 @@ export function ProjectGallery() {
           if (event.target === event.currentTarget) closeAlbum();
         }}
         onKeyDown={(event) => {
+          if (event.target instanceof HTMLVideoElement) return;
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
             event.preventDefault();
             stepPhoto(event.key === "ArrowLeft" ? -1 : 1);
@@ -392,7 +402,7 @@ export function ProjectGallery() {
                 aria-live="polite"
                 aria-atomic="true"
               >
-                Photo {activeIndex + 1} of {photos.length}
+                {galleryVideo(activePhoto.image) ? "Video" : "Photo"} {activeIndex + 1} of {photos.length}
               </p>
               {selectedProject.description && (
                 <p className="pg-description">{selectedProject.description}</p>
@@ -408,16 +418,16 @@ export function ProjectGallery() {
                   key={photo.id}
                   className="pg-thumbnail"
                   type="button"
-                  aria-label={`Show photo ${index + 1}${photo.caption ? `: ${photo.caption}` : ""}`}
+                  aria-label={`Show ${galleryVideo(photo.image) ? "video" : "photo"} ${index + 1}${photo.caption ? `: ${photo.caption}` : ""}`}
                   aria-pressed={index === activeIndex}
                   onClick={() => setPhotoIndex(index)}
                 >
-                  <img
+                  {galleryVideo(photo.image) ? "▶" : <img
                     src={photo.image}
                     alt=""
                     loading="lazy"
                     decoding="async"
-                  />
+                  />}
                 </button>
               ))}
             </div>

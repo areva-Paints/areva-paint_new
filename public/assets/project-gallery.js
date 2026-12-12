@@ -38,6 +38,7 @@
   /* Swap failed artwork for its descriptive fallback without leaving a broken image. */
   const observeImage = (image, fallback) => {
     const update = () => {
+      if (image.parentElement?.querySelector("video")) return;
       const failed = image.complete && image.naturalWidth === 0;
       image.hidden = failed;
       fallback.hidden = !failed;
@@ -46,6 +47,24 @@
     image.addEventListener("error", update);
     if (image.complete) update();
   };
+
+  const isVideo = (url) => /^\/uploads\/[a-f0-9-]+\.(mp4|webm)$/.test(url);
+  function showMedia(frame, image, fallback, src, label) {
+    frame.querySelector("video")?.remove();
+    fallback.hidden = true;
+    if (!isVideo(src)) {
+      image.hidden = false;
+      image.alt = label;
+      image.src = src;
+      return;
+    }
+    image.hidden = true;
+    const player = element("video", image.className);
+    player.controls = player.playsInline = true;
+    player.setAttribute("aria-label", label);
+    player.src = src;
+    frame.prepend(player);
+  }
 
   const tabs = Array.from(section.querySelectorAll(".ga-tab[data-ga-tab]"));
   /* Synchronize active-tab semantics, keyboard focus and the visible Gallery panel. */
@@ -169,10 +188,7 @@
       opener = source;
       channel.textContent = ad.channel === "social" ? "SOCIAL MEDIA" : "DIGITAL";
       title.textContent = ad.title;
-      image.hidden = false;
-      fallback.hidden = true;
-      image.alt = ad.title;
-      image.src = ad.image;
+      showMedia(frame, image, fallback, ad.image, ad.title);
       description.textContent = ad.description || "";
       description.hidden = !ad.description;
       let safeLink = "";
@@ -193,6 +209,7 @@
       if (event.target === preview) preview.close();
     });
     preview.addEventListener("close", () => {
+      frame.querySelector("video")?.remove();
       document.body.style.overflow = previousOverflow;
       opener?.focus({ preventScroll: true });
     });
@@ -253,14 +270,10 @@
     if (!activeProject) return;
     currentPhoto = (index + activeProject.photos.length) % activeProject.photos.length;
     const item = activeProject.photos[currentPhoto];
-    // Show a newly selected image while it loads, even after an earlier failure.
-    photo.hidden = false;
-    fallback.hidden = true;
-    photo.alt = item.caption || `${activeProject.title}, photo ${currentPhoto + 1}`;
-    photo.src = item.image;
+    showMedia(frame, photo, fallback, item.image, item.caption || activeProject.title);
     caption.textContent = item.caption || "";
     caption.hidden = !item.caption;
-    counter.textContent = `Photo ${currentPhoto + 1} of ${activeProject.photos.length}`;
+    counter.textContent = `${isVideo(item.image) ? "Video" : "Photo"} ${currentPhoto + 1} of ${activeProject.photos.length}`;
     thumbnails.querySelectorAll("button").forEach((thumbnail, number) => {
       thumbnail.setAttribute("aria-pressed", String(number === currentPhoto));
     });
@@ -283,12 +296,17 @@
         "pg-thumbnail",
         `Show photo ${number + 1}${item.caption ? `: ${item.caption}` : ""}`,
       );
-      const image = element("img");
-      image.src = item.image;
-      image.alt = "";
-      image.loading = "lazy";
-      image.decoding = "async";
-      thumbnail.append(image);
+      if (isVideo(item.image)) {
+        thumbnail.textContent = "▶";
+        thumbnail.setAttribute("aria-label", "Show video " + (number + 1));
+      } else {
+        const image = element("img");
+        image.src = item.image;
+        image.alt = "";
+        image.loading = "lazy";
+        image.decoding = "async";
+        thumbnail.append(image);
+      }
       thumbnail.addEventListener("click", () => showPhoto(number));
       thumbnails.append(thumbnail);
     });
@@ -310,12 +328,14 @@
     if (event.target === dialog) dialog.close();
   });
   dialog.addEventListener("keydown", (event) => {
+    if (event.target instanceof HTMLVideoElement) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
       showPhoto(currentPhoto + (event.key === "ArrowLeft" ? -1 : 1));
     }
   });
   dialog.addEventListener("close", () => {
+    frame.querySelector("video")?.remove();
     document.body.style.overflow = previousOverflow;
     opener?.focus({ preventScroll: true });
     activeProject = null;

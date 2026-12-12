@@ -1,3 +1,4 @@
+import { galleryVideo } from "../data/galleryMedia";
 /*
  * Filter and present CMS campaign cards with image fallbacks and safe external links.
  * Detail dialogs preserve the selected card context.
@@ -28,6 +29,15 @@ function AdImage(props: React.ImgHTMLAttributes<HTMLImageElement>) {
   useEffect(() => {
     setUnavailable(false);
   }, [props.src]);
+  if (galleryVideo(props.src)) {
+    const player = Boolean(props.className);
+    return <>
+      <video key={props.src} className={props.className} src={props.src}
+        controls={player} muted={!player} playsInline preload="metadata"
+        aria-label={props.alt} />
+      {!player && <span className="pg-play">▶ Video</span>}
+    </>;
+  }
   return (
     <>
       <img

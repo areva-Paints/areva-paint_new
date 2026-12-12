@@ -67,6 +67,8 @@ const empty = (): WarrantyInput => ({
 });
 /* Guide visitors through mobile entry, demo OTP and a complete purchase form. */
 export function WarrantyPage() {
+  const [entryAttempt, setEntryAttempt] = useState(0);
+  const otpHeading = useRef<HTMLHeadingElement>(null);
   const [options, setOptions] = useState<Options | null>(null),
     [step, setStep] = useState<
       "phone" | "otp" | "history" | "form" | "success"
@@ -143,7 +145,7 @@ export function WarrantyPage() {
       active = false;
       window.removeEventListener("pageshow", restored);
     };
-  }, [remote]);
+  }, [remote, entryAttempt]);
   /* Update the resend countdown while the page is mounted, then release its timer. */
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -151,8 +153,11 @@ export function WarrantyPage() {
   }, []);
   /* Move accessible focus to the current step heading after a warranty-flow transition. */
   useEffect(() => {
-    headingRef.current?.focus();
-  }, [step]);
+    if (step === "otp") {
+      otpHeading.current?.focus();
+      otpHeading.current?.scrollIntoView({ block: "center" });
+    } else headingRef.current?.focus();
+  }, [step, demoCode]);
   /* Invalidate warranty entry and navigate back to the public website. */
   async function backToWebsite(event: React.MouseEvent<HTMLAnchorElement>) {
     if (
@@ -446,7 +451,11 @@ export function WarrantyPage() {
         )}
         {remote ? (
           <p>Opening the Areva registration portal…</p>
-        ) : !options && !error ? (
+        ) : !options && error ? (
+          <button type="button" onClick={() => setEntryAttempt(n => n + 1)}>
+            Retry loading registration
+          </button>
+        ) : !options ? (
           <p role="status">Loading registration…</p>
         ) : (
           <>
@@ -465,11 +474,12 @@ export function WarrantyPage() {
                     placeholder="Enter mobile number"
                     required
                     pattern="[6-9][0-9]{9}"
-                    maxLength={10}
                     value={phone}
-                    onChange={(e) =>
-                      setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                    }
+                    onChange={(e) => {
+                      // Mobile autofill may include the country or trunk prefix.
+                      const digits = e.target.value.replace(/\D/g, "");
+                      setPhone(digits.replace(/^(?:91|0)(?=[6-9]\d{9}$)/, ""));
+                    }}
                   />
                   <button
                     disabled={busy || !options || options.otpMode !== "demo"}
@@ -491,14 +501,14 @@ export function WarrantyPage() {
             )}
             {step === "otp" && (
               <div className="wr-verification wr-card">
-                <h2>Enter the demo code</h2>
+                <h2 ref={otpHeading} tabIndex={-1}>Enter the demo code</h2>
                 <p>
                   Continue with mobile number <strong>{phone}</strong>.
                 </p>
-                <p className="wr-demo">
-                  Demo OTP: <strong data-demo-code>{demoCode}</strong>. This
-                  does not verify ownership of the mobile number. Code expires
-                  in 5 minutes.
+                <p className="wr-demo" role="status" aria-live="polite">
+                  Demo OTP <strong data-demo-code>{demoCode}</strong>
+                  Expires in 5 minutes. No SMS is sent. This code does not verify
+                  ownership of the mobile number.
                 </p>
                 <form onSubmit={verify}>
                   <label className="wr-field">

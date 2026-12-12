@@ -27,6 +27,16 @@ function Attachments({ item }: { item: CertificationDocument }) {
     <ul className="cd-downloads">
       {item.attachments.map((file) => (
         <li key={file.id}>
+          {item.type === "certification" && (
+            <a
+              href={file.url + "?view=inline"}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`View ${file.label} for ${item.title} in a new tab`}
+            >
+              View PDF
+            </a>
+          )}{" "}
           <a
             href={file.url}
             target="_blank"

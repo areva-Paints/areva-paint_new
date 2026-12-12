@@ -16,7 +16,8 @@ import {
   X,
 } from "lucide-react";
 import type { GalleryAd, SiteContent } from "./content-types";
-import { checkImage, ImagePreview } from "./ImagePreview";
+import { galleryTypes } from "../data/galleryMedia";
+import { checkMedia, GalleryPreview } from "./GalleryPreview";
 
 /* Keep label, required state and validation layout consistent across editor fields. */
 function Field({
@@ -100,21 +101,21 @@ export function GalleryAdsManager({
     if (!file || !draft) return;
     if (
       file.size > 25 * 1024 * 1024 ||
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+      !galleryTypes.includes(file.type)
     ) {
-      setError("Choose a JPEG, PNG or WebP image up to 25 MB.");
+      setError("Choose a JPEG, PNG, WebP, MP4 or WebM file up to 25 MB.");
       return;
     }
     setUploading(true);
     onBusy(true);
     setError("");
-    setProgress("Uploading ad image…");
+    setProgress("Uploading ad media…");
     try {
       const data = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));
         reader.onerror = () =>
-          reject(Error("The file could not be read. Choose the image again."));
+          reject(Error("The file could not be read. Choose the file again."));
         reader.readAsDataURL(file);
       });
       const response = await fetch("/api/admin/upload", {
@@ -127,12 +128,12 @@ export function GalleryAdsManager({
         }),
       });
       const result = await response.json();
-      if (!response.ok) throw Error(result.error || "Image upload failed.");
-      await checkImage(result.url);
+      if (!response.ok) throw Error(result.error || "Media upload failed.");
+      await checkMedia(result.url);
       setDraft((current) =>
         current ? { ...current, image: result.url } : current,
       );
-      setProgress("Image uploaded. Save the ad to publish it.");
+      setProgress("Media uploaded. Save the ad to publish it.");
     } catch (failure) {
       setProgress("");
       setError((failure as Error).message);
@@ -156,7 +157,7 @@ export function GalleryAdsManager({
       return;
     }
     if (!ad.image && !ad.link) {
-      setError("Upload an image or add a video, post or campaign link.");
+      setError("Upload an image, video or add a video, post or campaign link.");
       return;
     }
     if (ad.link) {
@@ -172,7 +173,7 @@ export function GalleryAdsManager({
     setError("");
     setSaving(true);
     try {
-      if (ad.image) await checkImage(ad.image);
+      if (ad.image) await checkMedia(ad.image);
       const next = {
         ...content,
         galleryAds: ads.some((item) => item.id === ad.id)
@@ -247,8 +248,8 @@ export function GalleryAdsManager({
           </select>
         </Field>
         <p className="adm-muted">
-          Upload an ad image up to 25 MB, or add a video, social post or
-          campaign link. Only the title, channel and an image or link are
+          Upload an image or MP4 or WebM video up to 25 MB, or add a video, social post or
+          campaign link. Only the title, channel and an image, video or link are
           required.
         </p>
       </div>
@@ -257,7 +258,7 @@ export function GalleryAdsManager({
           <article key={ad.id}>
             <div className="adm-gallery-image">
               {ad.image ? (
-                <ImagePreview src={ad.image} alt={ad.title} />
+                <GalleryPreview src={ad.image} alt={ad.title} />
               ) : (
                 <div className="adm-ad-link-cover">
                   <Megaphone size={30} />
@@ -398,14 +399,14 @@ export function GalleryAdsManager({
                   />
                 </Field>
                 <div className="adm-ad-upload-row">
-                  <h3>Creative image (optional)</h3>
+                  <h3>Image or video (optional)</h3>
                   <label className="adm-upload">
                     <Upload size={16} />
-                    {uploading ? "Uploading…" : "Upload image"}
+                    {uploading ? "Uploading…" : "Upload image or video"}
                     <input
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      aria-label="Upload ad image"
+                      accept={galleryTypes.join(",")}
+                      aria-label="Upload ad image or video"
                       disabled={locked}
                       onChange={(event) => {
                         void upload(event.target.files?.[0]);
@@ -416,7 +417,7 @@ export function GalleryAdsManager({
                 </div>
                 {draft.image ? (
                   <div className="adm-ad-image-preview">
-                    <ImagePreview
+                    <GalleryPreview
                       src={draft.image}
                       alt={draft.title || "Ad preview"}
                     />
@@ -424,14 +425,14 @@ export function GalleryAdsManager({
                 ) : (
                   <div className="adm-image-placeholder">
                     <ImagePlus size={32} />
-                    <span>Upload a JPEG, PNG or WebP image up to 25 MB.</span>
+                    <span>Upload a JPEG, PNG, WebP, MP4 or WebM file up to 25 MB.</span>
                   </div>
                 )}
-                <Field label="Image URL (optional)">
+                <Field label="Media URL (optional)">
                   <input
                     value={draft.image}
                     maxLength={2000}
-                    placeholder="Upload an image or paste an HTTPS image URL"
+                    placeholder="Upload a file or paste an HTTPS image URL"
                     onChange={(event) => patch("image", event.target.value)}
                   />
                 </Field>
@@ -442,7 +443,7 @@ export function GalleryAdsManager({
                     onClick={() => patch("image", "")}
                   >
                     <Trash2 size={14} />
-                    Remove image
+                    Remove media
                   </button>
                 )}
                 <Field label="Video, post or campaign URL (optional)">
@@ -455,7 +456,7 @@ export function GalleryAdsManager({
                   />
                 </Field>
                 <p className="adm-muted">
-                  Add an image, a link, or both. Video and social media links
+                  Add an image or video, a link, or both. Video and social media links
                   open in a new tab.
                 </p>
               </fieldset>

@@ -1,6 +1,7 @@
 /*
  * Render server-side Gallery markup with escaped customer-managed fields, category filters and album data consumed by the public browser controller.
  */
+import { galleryCount, galleryVideo } from "../data/galleryMedia";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GalleryReviews } from "../components/GalleryReviews";
@@ -34,6 +35,12 @@ const safeAdLink = (link: string) => {
   }
 };
 
+function galleryCover(src: string, alt: string) {
+  return galleryVideo(src)
+    ? `<video src="${escapeHtml(src)}" muted playsinline preload="metadata" aria-hidden="true"></video><span class="pg-play">▶ Video</span>`
+    : `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async">`;
+}
+
 /** Render the same published project albums and ads as the React homepage. */
 export function renderProjectGallery(
   projects: GalleryProject[],
@@ -62,10 +69,10 @@ export function renderProjectGallery(
   const cards = albums
     .map((project, index) => {
       const cover = project.photos[0];
-      const photoCount = `${project.photos.length} ${project.photos.length === 1 ? "photo" : "photos"}`;
+      const photoCount = galleryCount(project.photos);
       return `<button class="pg-card" type="button" data-pg-open="${index}" data-pg-category="${projectCategory(project)}" aria-haspopup="dialog" aria-label="${escapeHtml(`View ${project.title}, ${photoCount}`)}">
         <span class="pg-cover">
-          <img src="${escapeHtml(cover.image)}" alt="${escapeHtml(cover.caption || project.title)}" loading="lazy" decoding="async">
+          ${galleryCover(cover.image, cover.caption || project.title)}
           <span class="pg-image-fallback" hidden role="img" aria-label="Photo unavailable">Photo unavailable</span>
           <span class="pg-category-badge">${GALLERY_PROJECT_CATEGORIES[projectCategory(project)]}</span>
           <span class="pg-photo-count">${photoCount}</span>
@@ -104,7 +111,7 @@ export function renderProjectGallery(
       <${action} class="ga-card-action">
         <span class="ga-cover">${
           ad.image
-            ? `<img src="${escapeHtml(ad.image)}" alt="${escapeHtml(ad.title)}" loading="lazy" decoding="async"><span class="pg-image-fallback" hidden role="img" aria-label="Ad image unavailable">Image unavailable</span>`
+            ? `${galleryCover(ad.image, ad.title)}<span class="pg-image-fallback" hidden role="img" aria-label="Ad image unavailable">Image unavailable</span>`
             : '<span class="ga-link-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14 3h7v7M21 3l-11 11M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg><span>Open ad <span aria-hidden="true">↗</span></span></span>'
         }</span>
         <span class="ga-card-body">

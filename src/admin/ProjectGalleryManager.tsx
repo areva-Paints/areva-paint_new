@@ -16,7 +16,8 @@ import {
   X,
 } from "lucide-react";
 import type { GalleryProject, SiteContent } from "./content-types";
-import { checkImage, ImagePreview } from "./ImagePreview";
+import { galleryTypes } from "../data/galleryMedia";
+import { checkMedia, GalleryPreview } from "./GalleryPreview";
 import {
   GALLERY_PROJECT_CATEGORIES,
   projectCategory,
@@ -112,15 +113,15 @@ export function ProjectGalleryManager({
     if (!files?.length || !draft) return;
     const selected = Array.from(files);
     if (draft.photos.length + selected.length > 20) {
-      setError("Keep up to 20 photos per project.");
+      setError("Keep up to 20 photos or videos per project.");
       return;
     }
     for (const file of selected) {
       if (
         file.size > 25 * 1024 * 1024 ||
-        !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+        !galleryTypes.includes(file.type)
       ) {
-        setError(`${file.name}: choose a JPEG, PNG or WebP image up to 25 MB.`);
+        setError(`${file.name}: choose a JPEG, PNG, WebP, MP4 or WebM file up to 25 MB.`);
         return;
       }
     }
@@ -130,7 +131,7 @@ export function ProjectGalleryManager({
     try {
       for (let n = 0; n < selected.length; n++) {
         const file = selected[n];
-        setProgress(`Uploading photo ${n + 1} of ${selected.length}…`);
+        setProgress(`Uploading file ${n + 1} of ${selected.length}…`);
         const data = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result));
@@ -147,8 +148,8 @@ export function ProjectGalleryManager({
           }),
         });
         const result = await response.json();
-        if (!response.ok) throw Error(result.error || "Photo upload failed.");
-        await checkImage(result.url);
+        if (!response.ok) throw Error(result.error || "Media upload failed.");
+        await checkMedia(result.url);
         setDraft((p) =>
           p
             ? {
@@ -161,7 +162,7 @@ export function ProjectGalleryManager({
             : p,
         );
       }
-      setProgress("Photos uploaded. Save the project to publish them.");
+      setProgress("Files uploaded. Save the project to publish them.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -177,7 +178,7 @@ export function ProjectGalleryManager({
       return;
     }
     if (!draft.photos.length) {
-      setError("Upload at least one photo for this project.");
+      setError("Upload at least one photo or video for this project.");
       return;
     }
     const project = {
@@ -226,7 +227,7 @@ export function ProjectGalleryManager({
     <section className="adm-panel adm-project-manager">
       <div className="adm-panel-toolbar">
         <div>
-          <h2>Project photo gallery</h2>
+          <h2>Project gallery</h2>
           <small>
             {content.galleryProjects.length} projects · Latest updated projects
             appear first
@@ -265,8 +266,8 @@ export function ProjectGalleryManager({
           </select>
         </Field>
         <p className="adm-muted">
-          Upload up to 20 photos per project, 25 MB per photo. Project name and
-          at least one photo are required. The first photo is the card cover;
+          Upload up to 20 photos or videos per project, 25 MB per file. Project name and
+          at least one photo or video are required. The first file is the card cover;
           the description appears below the title.
         </p>
       </div>
@@ -274,13 +275,13 @@ export function ProjectGalleryManager({
         {projects.map((project) => (
           <article key={project.id}>
             <div className="adm-gallery-image">
-              <ImagePreview src={project.photos[0].image} alt={project.title} />
+              <GalleryPreview src={project.photos[0].image} alt={project.title} />
               <span className="adm-project-category">
                 {GALLERY_PROJECT_CATEGORIES[projectCategory(project)]}
               </span>
               <span>
                 {project.photos.length}{" "}
-                {project.photos.length === 1 ? "photo" : "photos"}
+                {project.photos.length === 1 ? "item" : "items"}
               </span>
             </div>
             <div className="adm-gallery-copy">
@@ -300,10 +301,10 @@ export function ProjectGalleryManager({
                 <button
                   disabled={locked}
                   onClick={() => open(project)}
-                  aria-label={"Manage photos for " + project.title}
+                  aria-label={"Manage media for " + project.title}
                 >
                   <Pencil size={14} />
-                  Manage photos
+                  Manage media
                 </button>
                 <button
                   disabled={locked}
@@ -338,7 +339,7 @@ export function ProjectGalleryManager({
               : "Your project stories start here"}
           </h3>
           <p>
-            Add a project and upload completed-work photos. Customers can open
+            Add a project and upload completed-work photos or videos. Customers can open
             each project album from the Gallery tab.
           </p>
         </div>
@@ -417,14 +418,14 @@ export function ProjectGalleryManager({
                   />
                 </Field>
                 <div className="adm-project-upload-heading">
-                  <h3>Project photos · {draft.photos.length}/20</h3>
+                  <h3>Photos and videos · {draft.photos.length}/20</h3>
                   <label className="adm-upload">
                     <Upload size={16} />
-                    {uploading ? "Uploading…" : "Upload photos"}
+                    {uploading ? "Uploading…" : "Upload photos or videos"}
                     <input
                       type="file"
-                      aria-label="Upload project photos"
-                      accept="image/jpeg,image/png,image/webp"
+                      aria-label="Upload project photos or videos"
+                      accept={galleryTypes.join(",")}
                       multiple
                       disabled={locked || draft.photos.length >= 20}
                       onChange={(e) => {
@@ -438,11 +439,11 @@ export function ProjectGalleryManager({
                   {draft.photos.map((photo, index) => (
                     <article className="adm-project-photo" key={photo.id}>
                       <div className="adm-project-photo-image">
-                        <ImagePreview
+                        <GalleryPreview
                           src={photo.image}
                           alt={photo.caption || draft.title || "Project photo"}
                         />
-                        {index === 0 && <span>Cover photo</span>}
+                        {index === 0 && <span>Cover</span>}
                       </div>
                       <AdminUpdated
                         section="galleryPhotos"
@@ -509,7 +510,7 @@ export function ProjectGalleryManager({
                         </button>
                         <button
                           type="button"
-                          aria-label={`Remove photo ${index + 1}`}
+                          aria-label={`Remove item ${index + 1}`}
                           onClick={() =>
                             setDraft((p) =>
                               p
@@ -533,7 +534,7 @@ export function ProjectGalleryManager({
                   <div className="adm-image-placeholder">
                     <ImagePlus size={32} />
                     <span>
-                      Select several photos to build this project album.
+                      Choose photos or MP4 or WebM videos for this album.
                     </span>
                   </div>
                 )}
@@ -570,7 +571,7 @@ export function ProjectGalleryManager({
             <button type="submit" disabled={locked} className="adm-primary">
               <Save size={17} />
               {uploading
-                ? "Uploading photos…"
+                ? "Uploading files…"
                 : saving
                   ? "Publishing…"
                   : "Save project to website"}
