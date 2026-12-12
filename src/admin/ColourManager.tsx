@@ -2,7 +2,8 @@
  * Manage individual shades and preview text/PDF imports before applying them to the CMS draft.
  * Imports retain explicit family and tone metadata.
  */
-import { ShadeFilters } from '../components/ShadeLibrary';
+import { ShadeFilters, ShadeLibrary } from '../components/ShadeLibrary';
+import '../../public/assets/shade-library.css';
 import { ShadeMetadataFields } from './ShadeMetadataFields';
 import { filterShades, type ShadeFamily, type ShadeTone } from '../data/shadeFamilies';
 import { AdminUpdated } from "./ActivityHistory";
@@ -219,6 +220,10 @@ export function ColourManager({
     }
   }
   const filtered = filterShades(content.colours, family, tone, query);
+  const mainPagePreview = [
+    ...content.colours,
+    ...candidates.filter((candidate) => !content.colours.some((saved) => saved.code.toUpperCase() === candidate.code.toUpperCase())),
+  ];
   return (
     <div className="adm-colour-manager">
       <div className="adm-panel">
@@ -386,6 +391,11 @@ export function ColourManager({
           </button>
           {candidates.length > 0 && (
             <>
+              <details className="adm-main-palette-preview">
+                <summary>Preview how these shades will look on the main page</summary>
+                <p className="adm-muted">This uses the same searchable shade cards and colour-family filters as the public “Find your colour” palette. New shades appear here before you publish them.</p>
+                <ShadeLibrary shades={mainPagePreview} visualizer />
+              </details>
               <div className="adm-import-preview">
                 {candidates.map((c, i) => (
                   <div className="adm-pdf-row" key={i}>
