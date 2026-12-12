@@ -20,6 +20,8 @@ export interface Product {
   recommendedCoats: number;
   tintable: boolean;
   image: string;
+  /** Optional product-specific technical data sheet PDF uploaded through Admin. */
+  specSheetUrl?: string;
   featured?: boolean;
   specs: {
     coverageText?: string;
