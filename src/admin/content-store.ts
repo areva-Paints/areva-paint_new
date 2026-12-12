@@ -8,7 +8,8 @@ import { projectCategory } from "../data/galleryCategories";
 import type { StoredUser } from "./user-types";
 import fs from "node:fs";
 import path from "node:path";
-import { PRODUCTS, CATEGORIES, COLOR_SHADES } from "../data/paintsData";
+import { libraryShades, libraryCards } from "../data/shadeCards2025";
+import { PRODUCTS, CATEGORIES } from "../data/paintsData";
 import seed from "./legacy-seed.json";
 import type { ActivityEvent, ActivityStore } from "./activity-types";
 import type { SiteContent } from "./content-types";
@@ -33,8 +34,8 @@ export function defaults(): SiteContent {
     galleryProjects: [],
     galleryAds: [],
     galleryReviews: [],
-    colours: COLOR_SHADES,
-    shadeCards: [],
+    colours: libraryShades,
+    shadeCards: libraryCards,
     products: seed.products.map((p) => {
       const match = PRODUCTS.find((x) =>
         x.name
@@ -101,8 +102,8 @@ export function readContent(): SiteContent {
     })),
     galleryAds: content.galleryAds ?? [],
     galleryReviews: content.galleryReviews ?? [],
-    colours: (content.colours ?? COLOR_SHADES).map(normalizeShade),
-    shadeCards: (content.shadeCards ?? []).map((card) => ({
+    colours: (content.colours ?? libraryShades).map(normalizeShade),
+    shadeCards: (content.shadeCards ?? libraryCards).map((card) => ({
       ...card,
       family: card.family ?? "All Shades",
       tones: card.tones ?? [],
@@ -114,6 +115,7 @@ export function readPublicContent(): SiteContent {
   const content = readContent();
   return {
     ...content,
+    colours: content.colours.filter((shade) => shade.published !== false),
     certifications: content.certifications.filter((item) => item.published),
   };
 }

@@ -16,13 +16,13 @@ import {
 } from "./src/server/security";
 import { createEnquiry, readEnquiries } from "./src/server/enquiries";
 import {
-  COLOUR_FAMILIES,
+  catalogueFamilies,
   SHADE_TONES,
   filterShades,
 } from "./src/data/shadeFamilies";
 import { requireAdmin } from "./src/admin/accounts";
 import { contentRouter, uploads } from "./src/admin/routes";
-import { readContent, dataDir } from "./src/admin/content-store";
+import { readPublicContent, readContent, dataDir } from "./src/admin/content-store";
 import { legacyPage } from "./src/admin/legacy-page";
 import {
   assertPrivateDataDirectory,
@@ -150,7 +150,7 @@ app.get("/api/health", (_req: Request, res: Response) => {
     catalogStats: {
       productsCount: content.products.length,
       categoriesCount: CATEGORIES.length,
-      shadesCount: content.colours.length,
+      shadesCount: content.colours.filter((s) => s.published !== false).length,
       dealerDepotsCount: content.dealers.length,
     },
   });
@@ -200,7 +200,7 @@ app.get("/api/products/:id", (req: Request, res: Response) => {
 // 4. Architectural Shades Palette
 /* GET /api/shades: Filter the public shade palette using the shared family/tone rules. */
 app.get("/api/shades", (req: Request, res: Response) => {
-  const all = readContent().colours;
+  const all = readPublicContent().colours;
   const family =
     typeof req.query.family === "string" && req.query.family !== "All"
       ? req.query.family
@@ -210,7 +210,7 @@ app.get("/api/shades", (req: Request, res: Response) => {
   const shades = filterShades(all, family, tone, search);
   res.json({
     shades,
-    families: ["All Shades", ...COLOUR_FAMILIES],
+    families: ["All Shades", ...catalogueFamilies(all).map((f) => f.name)],
     tones: ["All", ...SHADE_TONES],
     toneCounts: Object.fromEntries(
       ["All", ...SHADE_TONES].map((t) => [

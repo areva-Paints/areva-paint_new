@@ -5,7 +5,8 @@
 import { ShadeFilters, ShadeLibrary } from '../components/ShadeLibrary';
 import '../../public/assets/shade-library.css';
 import { ShadeMetadataFields } from './ShadeMetadataFields';
-import { filterShades, type ShadeFamily, type ShadeTone } from '../data/shadeFamilies';
+import { libraryCards, libraryShades } from "../data/shadeCards2025";
+import { catalogueFamilies, filterShades, type ShadeFamily, type ShadeTone } from '../data/shadeFamilies';
 import { AdminUpdated } from "./ActivityHistory";
 import React, { useId, useRef, useState } from "react";
 import {
@@ -43,7 +44,9 @@ export function ColourManager({
 }) {
   const [family, setFamily] = useState("All Shades"), [tone, setTone] = useState("All"),
     [uploadFamily, setUploadFamily] = useState<ShadeFamily | "All Shades">("All Shades"), [uploadTones, setUploadTones] = useState<ShadeTone[]>([]),
-    [importFamily, setImportFamily] = useState<ShadeFamily>("Classic Neutrals"), [importTones, setImportTones] = useState<ShadeTone[]>([]);
+    [importFamily, setImportFamily] = useState<ShadeFamily>("Warm Neutrals"), [importTones, setImportTones] = useState<ShadeTone[]>([]);
+  const [limit, setLimit] = useState(24);
+  const uploadPanel = useRef<HTMLElement>(null);
   const [query, setQuery] = useState(""),
     [editing, setEditing] = useState<ColorShade | null>(null),
     [original, setOriginal] = useState<string | null>(null),
@@ -78,6 +81,7 @@ export function ColourManager({
       name: editing.name.trim(),
       code: editing.code.trim().toUpperCase(),
       hex: editing.hex.toUpperCase(),
+      printedCode: editing.code === original ? editing.printedCode : undefined,
     };
     if (!next.name || !next.code || !/^#[0-9A-F]{6}$/.test(next.hex)) {
       setError("Enter a colour name, code and six-digit HEX value.");
@@ -177,6 +181,24 @@ export function ColourManager({
       });
       const result = await r.json();
       if (!r.ok) throw Error(result.error || "PDF upload failed.");
+      let detectedFamily: ShadeFamily | undefined;
+      setNotice("Reading PDF for the import preview…");
+      try {
+        const { readPdfText } = await import("./pdf-import");
+        const parsed = await readPdfText(file);
+        detectedFamily = parsed.family;
+        const selected = pdfFamily === "All Shades" && detectedFamily ? detectedFamily : rowFamily;
+        setImportFamily(selected);
+        const value = parsed.text.slice(0, 250000);
+        setText(value);
+        preview(value, selected, pdfTones);
+        if (parsed.text.length > value.length)
+          setNotice("Preview limited to 250,000 characters. Split larger files to import the rest.");
+        else if (!parseColourRows(value).colours.length)
+          setNotice("PDF attached. Add individual colours or paste rows below.");
+      } catch {
+        setNotice("PDF attached. Preview unavailable. Add individual colours or paste rows below.");
+      }
       onChange({
         ...latest.current,
         shadeCards: [
@@ -186,32 +208,11 @@ export function ColourManager({
             title:
               file.name.replace(/\.pdf$/i, "").slice(0, 150) || "Shade card",
             url: result.url,
-            family: pdfFamily,
+            family: pdfFamily === "All Shades" && detectedFamily ? detectedFamily : pdfFamily,
             tones: pdfTones,
           },
         ],
       });
-      setNotice(
-        "PDF uploaded to the workspace. Reading selectable text for the import preview…",
-      );
-      try {
-        const { readPdfText } = await import("./pdf-import");
-        const value = await readPdfText(file);
-        setText(value.slice(0, 250000));
-        preview(value.slice(0, 250000), rowFamily, pdfTones);
-        if (value.length > 250000)
-          setNotice(
-            "PDF uploaded. Preview includes only the first 250,000 text characters; split larger shade cards to import the rest. Review the detected rows before adding.",
-          );
-        if (!parseColourRows(value.slice(0, 250000)).colours.length)
-          setNotice(
-            "PDF uploaded as a reference. No rows containing a name, code and HEX value were found. Enter those colours individually.",
-          );
-      } catch (e) {
-        setNotice(
-          "PDF uploaded as a reference. Text extraction was unavailable; enter colours individually or paste rows below.",
-        );
-      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -219,9 +220,15 @@ export function ColourManager({
       onBusy(false);
     }
   }
+  const savedCodes = new Set(content.colours.map((c) => c.code.toUpperCase()));
+  const missing = libraryShades.filter((c) => !savedCodes.has(c.code));
+  const missingCards = libraryCards.filter((card) => !content.shadeCards.some(
+    (c) => c.url === card.url || c.id === card.id,
+  ));
+  const shown = content.colours.filter((c) => c.published !== false);
   const filtered = filterShades(content.colours, family, tone, query);
   const mainPagePreview = [
-    ...content.colours,
+    ...shown,
     ...candidates.filter((candidate) => !content.colours.some((saved) => saved.code.toUpperCase() === candidate.code.toUpperCase())),
   ];
   return (
@@ -231,10 +238,13 @@ export function ColourManager({
           <div>
             <h2>Colour library</h2>
             <small>
-              {content.colours.length} colours · Searchable on your website
-              after saving
+              {shown.length} of {content.colours.length} colours selected for the website · Save changes to publish
             </small>
           </div>
+          <button className="adm-secondary" onClick={() => {
+            if (!busy) setUploadFamily(family as ShadeFamily | "All Shades");
+            uploadPanel.current?.scrollIntoView({block: "start"});
+          }}>PDF shade cards ({content.shadeCards.length})</button>
           <button
             className="adm-primary"
             disabled={busy}
@@ -244,9 +254,22 @@ export function ColourManager({
             Add colour
           </button>
         </div>
-        <div className="adm-colour-tools"><ShadeFilters shades={content.colours} family={family} tone={tone} query={query} onFamily={value => { setFamily(value); setTone("All"); }} onTone={setTone} onQuery={setQuery} /></div>
+        {(missing.length > 0 || missingCards.length > 0) && (
+          <button className="adm-secondary" disabled={busy || content.colours.length + missing.length > 5000 || content.shadeCards.length + missingCards.length > 50}
+            onClick={() => onChange({ ...content, colours: [...content.colours, ...missing], shadeCards: [...content.shadeCards, ...missingCards] })}>
+            Add missing AP 2025 shades ({missing.length}) and PDFs ({missingCards.length})
+          </button>
+        )}
+        <div className="adm-colour-tools">
+          <ShadeFilters shades={content.colours} families={catalogueFamilies(content.colours, content.shadeCards)}
+            family={family} tone={tone} query={query}
+            onFamily={value => { setFamily(value); setTone("All"); setLimit(24); }}
+            onTone={value => { setTone(value); setLimit(24); }}
+            onQuery={value => { setQuery(value); setLimit(24); }} />
+          <small>{filtered.length} matching shades · Hiding a shade leaves the original PDF unchanged.</small>
+        </div>
         <div className="adm-colour-grid">
-          {filtered.map((c) => (
+          {filtered.slice(0, limit).map((c) => (
             <article className="adm-colour-card" key={c.code}>
               <div
                 className="adm-colour-swatch"
@@ -256,9 +279,18 @@ export function ColourManager({
                 <strong>{c.name}</strong>
                 <AdminUpdated section="colours" id={c.code} />
                 <small>
-                  {c.code} · {c.hex}
+                  {c.printedCode || c.code} · {c.hex}
                 </small>
                 <small>{c.family}{c.tones?.length ? ` · ${c.tones.join(", ")}` : ""}</small>
+                <label className="adm-shade-visibility">
+                  <input type="checkbox" checked={c.published !== false}
+                    aria-label={"Show " + c.name + " on website"}
+                    disabled={busy || (shown.length === 1 && c.published !== false)}
+                    onChange={(event) => onChange({ ...content, colours: content.colours.map(
+                      (shade) => shade === c ? { ...shade, published: event.target.checked } : shade,
+                    ) })} />
+                  Show on website
+                </label>
                 <div className="adm-row-actions">
                   <button
                     disabled={busy}
@@ -269,7 +301,7 @@ export function ColourManager({
                     Edit
                   </button>
                   <button
-                    disabled={busy || content.colours.length === 1}
+                    disabled={busy || (shown.length === 1 && c.published !== false)}
                     aria-label={"Remove " + c.code}
                     onClick={() => {
                       if (confirm(`Remove ${c.name} (${c.code})?`))
@@ -288,11 +320,14 @@ export function ColourManager({
             </article>
           ))}
         </div>
+        {filtered.length > limit && (
+          <button className="adm-secondary" onClick={() => setLimit(limit + 24)}>Show more shades ({filtered.length - limit} remaining)</button>
+        )}
         {!filtered.length && (
           <p className="adm-empty">No colours match this name or code.</p>
         )}
       </div>
-      <section className="adm-panel">
+      <section className="adm-panel" ref={uploadPanel}>
         <div className="adm-panel-toolbar">
           <div>
             <h2>Upload a PDF shade card</h2>
@@ -318,12 +353,12 @@ export function ColourManager({
         <div className="adm-colour-tools">
           <ShadeMetadataFields family={uploadFamily} tones={uploadTones} allowAll label="PDF upload" disabled={busy} onChange={(f, t) => { setUploadFamily(f); setUploadTones(t); }} />
           <p className="adm-muted">
-            PDF up to 5 MB. Text import supports up to 50 pages and requires a
-            name, colour code and explicit HEX value per row. Scanned pages and
-            printed swatches require manual entry; colours are never guessed
-            from images.
+            Upload a single page or a PDF up to 5 MB. Preview up to 50 pages of AP Shades 2025 swatches or rows with a name, code and HEX.
+            With All Shades selected, a recognised heading sets the family. Review sampled colours before adding. For scans, use Add colour.
           </p>
-          {content.shadeCards.map((card) => (
+          <details className="adm-card-list">
+            <summary>Manage PDF titles and families ({content.shadeCards.length})</summary>
+            {content.shadeCards.map((card) => (
             <div className="adm-pdf-row" key={card.id}>
               <FileText size={20} />
               <input
@@ -362,6 +397,7 @@ export function ColourManager({
               </button>
             </div>
           ))}
+          </details>
           <ShadeMetadataFields family={importFamily} tones={importTones} label="Import defaults" disabled={busy} onChange={(f, t) => { setImportFamily(f as ShadeFamily); setImportTones(t); setCandidates([]); }} />
           <label className="adm-field">
             <span>Colour rows from PDF or pasted text</span>
@@ -515,7 +551,7 @@ export function ColourManager({
                   id={prefix + "code"}
                   required
                   maxLength={40}
-                  pattern="[A-Za-z0-9][A-Za-z0-9 _-]*"
+                  pattern="[A-Za-z0-9][A-Za-z0-9 _\-]*"
                   value={editing.code}
                   onChange={(e) =>
                     setEditing({ ...editing, code: e.target.value })

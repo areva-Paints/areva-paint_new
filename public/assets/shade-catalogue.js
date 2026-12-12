@@ -9,9 +9,13 @@
       query = "",
       pending = null,
       generation = 0,
+      limit = 36,
+      picked = "",
       familySignature = "";
     const search = root.querySelector('[type="search"]'),
       families = root.querySelector(".shade-families"),
+      more = root.querySelector(".shade-more"),
+      preview = root.querySelector(".shade-picked"),
       grid = root.querySelector(".shade-swatch-grid"),
       downloads = root.querySelector("[data-shade-pdfs]");
     const node = (tag, className, text) => {
@@ -45,8 +49,21 @@
       return values;
     }
     /* Rebuild family/cards/download views from explicit CMS metadata while preserving palette scroll. */
-    function draw() {
-      const scroll = root.parentElement.scrollTop,
+    function displaySelection() {
+      const selected = snapshot.colours.find((s) => s.code === (picked || selectedCode()));
+      preview.hidden = !selected;
+      preview.replaceChildren();
+      if (selected) {
+        const chip = node("i");
+        chip.style.backgroundColor = selected.hex;
+        preview.append(chip, selected.name + " · " + (selected.printedCode || selected.code) + " · " + selected.hex);
+      }
+      grid.querySelectorAll("[data-shade-code]").forEach((button) =>
+        button.setAttribute("aria-pressed", String(button.dataset.shadeCode === selected?.code)),
+      );
+    }
+    function draw(reset = false) {
+      const scroll = reset ? 0 : root.parentElement.scrollTop,
         options = choices();
       if (!options.has(family)) family = "All Shades";
       const signature = JSON.stringify([...options]);
@@ -82,7 +99,8 @@
       root.querySelector("[data-shade-count]").textContent =
         visible.length + " shades found";
       grid.replaceChildren();
-      for (const s of visible) {
+      more.hidden = visible.length <= limit;
+      for (const s of visible.slice(0, limit)) {
         const tile = node("div", "shade-tile"),
           button = node("button", "shade-swatch");
         button.type = "button";
@@ -90,19 +108,19 @@
         button.dataset.shadeFamilyName = s.family;
         button.setAttribute(
           "aria-label",
-          "Apply " + s.name + " (" + s.code + ")",
+          "Apply " + s.name + " (" + (s.printedCode || s.code) + ")",
         );
-        button.setAttribute("aria-pressed", String(selectedCode() === s.code));
         const chip = node("span", "shade-chip");
         chip.style.backgroundColor = s.hex;
         button.append(
           chip,
           node("strong", "", s.name),
-          node("small", "", s.code),
+          node("small", "", s.printedCode || s.code),
         );
         tile.append(button);
         grid.append(tile);
       }
+      displaySelection();
       if (!visible.length)
         grid.append(
           node(
@@ -111,10 +129,10 @@
             "No shades match these filters. Try another family or reset the filters.",
           ),
         );
-      downloads.replaceChildren(node("h3", "", "Download shade cards"));
       const pdfs = snapshot.shadeCards.filter(
         (c) => family === "All Shades" || c.family === family,
       );
+      downloads.replaceChildren(node("summary", "", "Download shade cards (" + pdfs.length + ")"));
       for (const c of pdfs) {
         const link = node("a", "", c.title);
         link.href = c.url;
@@ -134,19 +152,29 @@
         const record = snapshot.colours.find(
           (s) => s.code === button.dataset.shadeCode,
         );
-        if (record) onSelect(record);
-      } else if (button.dataset.shadeFamily) {
-        family = button.dataset.shadeFamily;
+        if (record) {
+          picked = record.code;
+          onSelect(record);
+          displaySelection();
+        }
+      } else if (button === more) {
+        limit += 36;
         draw();
+      } else if (button.dataset.shadeFamily) {
+        limit = 36;
+        family = button.dataset.shadeFamily;
+        draw(true);
       } else if (button.hasAttribute("data-shade-reset")) {
         family = "All Shades";
+        limit = 36;
         query = search.value = "";
-        draw();
+        draw(true);
       }
     });
     search.addEventListener("input", () => {
+      limit = 36;
       query = search.value;
-      draw();
+      draw(true);
     });
     /* Abort superseded reads and update on revision changes without resetting photo masks or chosen tools. */
     async function refresh() {

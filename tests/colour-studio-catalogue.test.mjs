@@ -89,18 +89,22 @@ test("a published catalogue replaces the API and page records without default fa
     const current = await (await s.request("/api/admin/content")).json();
     const save = await s.request(
       "/api/admin/content",
-      { ...current, colours },
+      { ...current, shadeCards: [], colours: [...colours,
+        { ...colours[0], code: "PRIVATE01", published: false },
+      ] },
       "PUT",
     );
     assert.equal(save.status, 200);
     const content = await (await s.request("/api/content")).json();
     assert.deepEqual(content.colours, colours);
+    assert.equal((await (await s.request("/api/admin/content")).json()).colours.at(-1).published, false);
     const blue = await (await s.request("/api/shades?family=Blues")).json();
     assert.deepEqual(
       blue.shades.map((shade) => shade.code),
       ["SYNC01", "SYNC03"],
     );
     const html = await (await s.request("/attached-page")).text();
+    assert.ok(!html.includes("PRIVATE01"));
     const palette = html.slice(
       html.indexOf('class="colour-shade-panel"'),
       html.indexOf('id="calculator"'),
@@ -109,11 +113,40 @@ test("a published catalogue replaces the API and page records without default fa
     assert.ok(palette.includes('data-shade-family-name="Blues"'));
     assert.ok(!palette.includes('data-shade-family="Oranges"'));
     assert.ok(!palette.includes('class="colour-shade-panel" hidden'));
-    assert.ok(html.includes("/assets/shade-catalogue.js?v=1"));
+    assert.ok(html.includes("/assets/shade-catalogue.js?v=2"));
     assert.ok(
       html.indexOf('class="colour-room-panel"') <
         html.indexOf('id="photoPaintViewport"'),
     );
+  } finally {
+    await s.dispose();
+  }
+});
+
+test("AP 2025 cards serve all ten original PDFs with distinct selectable swatches", async () => {
+  const s = await testServer();
+  try {
+    await s.start();
+    const { colours, shadeCards } = await (await s.request("/api/content")).json();
+    assert.equal(new Set(colours.map((shade) => shade.code)).size, 892);
+    assert.deepEqual(shadeCards.map((card) => [
+      card.family, colours.filter((shade) => shade.family === card.family).length,
+    ]), [
+      ["Warm Neutrals", 101], ["Fresh Greens", 99], ["Calm Blues", 93],
+      ["Soft Pastels", 140], ["Royal Purples", 90], ["Terracotta", 54],
+      ["Earth Tones", 78], ["Modern Greys", 68], ["Sunny Yellows", 87],
+      ["Ocean Teals", 82],
+    ]);
+    assert.deepEqual(
+      filterShades(colours, "Modern Greys", "All", "8266").map((c) => [c.name, c.printedCode || c.code]),
+      [["Bali Blue", "8266"], ["Charcoal Shadow", "8266"]],
+    );
+    for (const card of shadeCards) {
+      const pdf = await s.request(card.url);
+      assert.equal(pdf.status, 200);
+      assert.match(pdf.headers.get("content-type"), /application\/pdf/);
+      assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), "%PDF-");
+    }
   } finally {
     await s.dispose();
   }

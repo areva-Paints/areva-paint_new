@@ -4,12 +4,21 @@
 import type { ColorShade } from "../types";
 
 export const SHADE_FAMILIES = [
+  { name: "Warm Neutrals", color: "#d3bca6" },
+  { name: "Fresh Greens", color: "#7baa54" },
+  { name: "Calm Blues", color: "#6c9ac9" },
+  { name: "Soft Pastels", color: "#efb9bc" },
+  { name: "Royal Purples", color: "#734887" },
+  { name: "Terracotta", color: "#b45940" },
+  { name: "Earth Tones", color: "#ad8b6b" },
+  { name: "Modern Greys", color: "#818691" },
+  { name: "Sunny Yellows", color: "#ffce49" },
+  { name: "Ocean Teals", color: "#128787" },
   { name: "Oranges", color: "#f57714" },
   { name: "Yellows", color: "#f2d419" },
   { name: "Greens", color: "#37873c" },
   { name: "Blues", color: "#247ac6" },
   { name: "Violets", color: "#8220a5" },
-  { name: "Earth Tones", color: "#ad8b6b" },
   { name: "Classic Neutrals", color: "#c6baa0" },
   { name: "Dark Accents", color: "#3d322f" },
   { name: "Whispering Whites", color: "#eeebe4" },
@@ -46,7 +55,6 @@ export const SHADE_TONES = [
 ] as const;
 export type ShadeTone = (typeof SHADE_TONES)[number];
 export const LEGACY_SHADE_FAMILIES = [
-  "Warm Neutrals",
   "Earthy & Clay",
   "Coastal & Blues",
   "Lush Greens",

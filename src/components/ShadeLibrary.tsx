@@ -138,9 +138,11 @@ export function ShadeLibrary({
   const [family, setFamily] = useState("All Shades"),
     [tone, setTone] = useState("All"),
     [query, setQuery] = useState("");
-  const families = visualizer
-    ? catalogueFamilies(shades, cards)
-    : [...SHADE_FAMILIES];
+  const [limit, setLimit] = useState(36);
+  const [picked, setPicked] = useState("");
+  const selected = shades.find((s) => s.code === (selectedCode || picked));
+  const families = catalogueFamilies(shades, cards);
+  useEffect(() => setLimit(36), [family, tone, query]);
   const activeFamily =
     family === "All Shades" || families.some((f) => f.name === family)
       ? family
@@ -185,9 +187,26 @@ export function ShadeLibrary({
         <p className="shade-result-count" role="status" data-shade-count>
           {filtered.length} shades found
         </p>
+        <div className="shade-picked" aria-live="polite" hidden={!selected}>
+          {selected && <><i style={{ backgroundColor: selected.hex }} />{selected.name} · {selected.printedCode || selected.code} · {selected.hex}</>}
+        </div>
       </div>
+      <details className="shade-pdfs" data-shade-pdfs hidden={!pdfs.length}>
+        <summary>Download shade cards ({pdfs.length})</summary>
+        {pdfs.map((c) => (
+          <a
+            key={c.id}
+            data-shade-pdf-family={c.family || "All Shades"}
+            data-shade-pdf-tones={JSON.stringify(c.tones || [])}
+            href={c.url}
+            download
+          >
+            {c.title} <span>PDF · {c.family || "All Shades"}</span>
+          </a>
+        ))}
+      </details>
       <div className="shade-swatch-grid" id={legacy ? "sw" : undefined}>
-        {filtered.map((s, i) => (
+        {filtered.slice(0, limit).map((s, i) => (
           <div className="shade-tile" key={s.code}>
             <button
               type="button"
@@ -196,19 +215,20 @@ export function ShadeLibrary({
               data-shade-code={s.code}
               data-shade-family-name={s.family}
               aria-pressed={
-                selectedCode !== undefined
-                  ? selectedCode === s.code
+                selectedCode !== undefined || picked
+                  ? (selectedCode || picked) === s.code
                   : selectedHex.toLowerCase() === s.hex.toLowerCase()
               }
-              aria-label={`Apply ${s.name} (${s.code})`}
+              aria-label={`Apply ${s.name} (${s.printedCode || s.code})`}
               onClick={() => {
+                setPicked(s.code);
                 onSelectRecord?.(s);
                 onSelect?.(s.hex, s.name);
               }}
             >
               <span className="shade-chip" style={{ backgroundColor: s.hex }} />
               <strong>{s.name}</strong>
-              <small>{s.code}</small>
+              <small>{s.printedCode || s.code}</small>
             </button>
             {((legacy && !visualizer) || onToggleSave) && (
               <button
@@ -225,26 +245,14 @@ export function ShadeLibrary({
           </div>
         ))}
       </div>
+      <button type="button" className="shade-more" hidden={filtered.length <= limit}
+        onClick={() => setLimit(limit + 36)}>Show more shades</button>
       {!filtered.length && (
         <p className="shade-empty">
           No shades match these filters. Try another family or reset the
           filters.
         </p>
       )}
-      <div className="shade-pdfs" data-shade-pdfs hidden={!pdfs.length}>
-        <h3>Download shade cards</h3>
-        {pdfs.map((c) => (
-          <a
-            key={c.id}
-            data-shade-pdf-family={c.family || "All Shades"}
-            data-shade-pdf-tones={JSON.stringify(c.tones || [])}
-            href={c.url}
-            download
-          >
-            {c.title} <span>PDF · {c.family || "All Shades"}</span>
-          </a>
-        ))}
-      </div>
       <p className="shade-disclaimer">
         Screen colours are a guide. Confirm your choice with a physical shade
         card.

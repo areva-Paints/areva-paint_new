@@ -14,7 +14,7 @@ import { referenceLayout } from "./reference-layout";
 import { templateSlots } from "./template-slots";
 import fs from "node:fs";
 import path from "node:path";
-import { readContent } from "./content-store";
+import { readPublicContent } from "./content-store";
 /* Escape CMS text before it enters the preserved HTML template. */
 const esc = (v: string) =>
   v.replace(
@@ -31,7 +31,7 @@ export function legacyPage() {
     path.resolve("public/assets/aistudio/areva-paints_a2364c60.html"),
     "utf8",
   );
-  const c = readContent();
+  const c = readPublicContent();
   html = html.replace("<!-- EXPLORE_AREVA -->", () => slots.add(renderToStaticMarkup(createElement(ExploreAreva))));
   html = html.replace("</head>", '<link rel="stylesheet" href="/assets/explore-areva.css"></head>');
   html = html.replace("<!-- CERTIFICATIONS_DOCUMENTS -->", () => slots.section(renderToStaticMarkup(createElement(CertificationsSection, { content: c }))));
@@ -114,7 +114,7 @@ export function legacyPage() {
   );
   html = html.replace("Tap ♡ to save a colour. Shade names and codes are samples.", "Tap ♡ beside a shade to save it to your palette.");
   html = html.replace('swatches: C.map(value=>({name:value[0],code:value[1],hex:value[2],family:value[3],tones:value[4]})),', () => `swatches: ${json(c.colours)},`);
-  html = html.replace('</head>', '<link rel="stylesheet" href="/assets/shade-library.css"></head>');
+  html = html.replace('</head>', '<link rel="stylesheet" href="/assets/shade-library.css?v=2"></head>');
   html = html.replace('<input id="q" type="search" placeholder="Search colour by name or code" aria-label="Search colours"><div class="sw" id="sw"></div>', '');
   html = html.replace(/(<section id="visualizer"[\s\S]*?)(<\/section>)/, (_match, body: string, end) => {
     const heading = '<div class="ap-title"><h2>Paint your home</h2><p>Select a wall. Make it white, paint it, or add a brush design.</p></div>';
@@ -127,7 +127,7 @@ export function legacyPage() {
   });
   /* The legacy page uses the same saved catalogue, with live refresh that does
    * not rebuild the painter or discard a customer's uploaded photograph. */
-  html = html.replace('</head>', '<script src="/assets/shade-catalogue.js?v=1"></script></head>');
+  html = html.replace('</head>', '<script src="/assets/shade-catalogue.js?v=2"></script></head>');
   html = html.replace(/function drawSw\(\)\{[\s\S]*?\n\}/, 'function drawSw(){ shadeCatalogue.draw(); }');
   html = html.replace('if($("#q")) $("#q").oninput=drawSw;', () => `const shadeCatalogue=window.ArevaShadeCatalogue.mount({
     root:document.querySelector('[data-shade-library]'),

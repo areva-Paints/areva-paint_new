@@ -48,6 +48,8 @@ export interface Category {
 }
 
 export interface ColorShade {
+  published?: boolean;
+  printedCode?: string;
   code: string;
   name: string;
   hex: string;

@@ -90,8 +90,8 @@ test("admin authentication, uploads, validation, public integration and persiste
     const original = await (await req("/api/admin/content")).json();
     assert.equal(original.products.length, 18);
     assert.equal(original.dealers.length, 13);
-    assert.equal(original.colours.length, 24);
-    assert.equal(original.shadeCards.length, 0);
+    assert.equal(original.colours.length, 892);
+    assert.equal(original.shadeCards.length, 10);
     // Upgrade a saved file written before the palette feature existed.
     await writeFile(
       path.join(dataDir, "content.json"),
@@ -103,7 +103,7 @@ test("admin authentication, uploads, validation, public integration and persiste
     );
     assert.equal(
       (await (await req("/api/admin/content")).json()).colours.length,
-      24,
+      892,
     );
     assert.equal(
       (

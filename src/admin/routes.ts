@@ -46,7 +46,8 @@ import {
   readActivity,
   recordActivity,
 } from "./content-store";
-import { CATEGORIES, COLOR_SHADES } from "../data/paintsData";
+import { libraryCards } from "../data/shadeCards2025";
+import { CATEGORIES } from "../data/paintsData";
 import type { SiteContent } from "./content-types";
 import { ADMIN_ACTIVITY_MAX_DELAY_MS } from "./session-policy";
 
@@ -327,6 +328,8 @@ function validate(c: SiteContent) {
     if (
       !record(colour) ||
       !nonempty(colour.name, 150) ||
+      (colour.published !== undefined && typeof colour.published !== "boolean") ||
+      (colour.printedCode !== undefined && !nonempty(colour.printedCode, 40)) ||
       typeof colour.code !== "string" ||
       !/^[A-Za-z0-9][A-Za-z0-9 _-]{0,39}$/.test(colour.code) ||
       !/^#[0-9A-Fa-f]{6}$/.test(colour.hex) ||
@@ -346,9 +349,11 @@ function validate(c: SiteContent) {
       );
     codes.add(code);
   }
+  if (!c.colours.some((shade) => shade.published !== false))
+    throw new ValidationError("Keep at least one colour visible on the website.");
   if (!ids(c.shadeCards))
     throw new ValidationError("PDF shade cards need unique identifiers.");
-  /* Accept only local uploaded shade PDFs that still exist on the server. */
+  /* Allow only bundled cards or existing uploads. */
   for (const card of c.shadeCards)
     if (
       !nonempty(card.title, 150) ||
@@ -357,8 +362,9 @@ function validate(c: SiteContent) {
         !COLOUR_FAMILIES.includes(card.family)) ||
       !validTones(card.tones) ||
       typeof card.url !== "string" ||
-      !/^\/uploads\/[a-f0-9-]+\.pdf$/.test(card.url) ||
-      !fs.existsSync(path.join(dataDir, "uploads", path.basename(card.url)))
+      (!libraryCards.some((source) => source.url === card.url) &&
+        (!/^\/uploads\/[a-f0-9-]+\.pdf$/.test(card.url) ||
+          !fs.existsSync(path.join(dataDir, "uploads", path.basename(card.url)))))
     )
       throw new ValidationError(
         "Shade cards need a title, an uploaded PDF and valid family/tone tags.",
@@ -562,6 +568,7 @@ contentRouter.put("/admin/content", (req, res, next) => {
     c.colours = c.colours.map((shade) =>
       normalizeShade({
         ...shade,
+        published: shade.published ?? previousShades.get(shade.code.toUpperCase())?.published,
         tones:
           shade.tones ?? previousShades.get(shade.code.toUpperCase())?.tones,
       }),
