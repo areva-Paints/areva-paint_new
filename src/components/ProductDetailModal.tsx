@@ -173,6 +173,30 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
           </div>
 
+          {product.specSheetUrl && (
+            <section className="space-y-3 pt-4 border-t border-stone-200" aria-label="Product specification PDF">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-display text-sm font-bold text-stone-900 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-amber-700" />
+                  Product technical data sheet
+                </h3>
+                <a
+                  href={product.specSheetUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-amber-800 underline"
+                >
+                  Open PDF in new tab
+                </a>
+              </div>
+              <iframe
+                src={product.specSheetUrl}
+                title={product.name + " product specification PDF"}
+                className="w-full h-[min(70vh,720px)] rounded-xl border border-stone-200 bg-stone-100"
+                loading="lazy"
+              />
+            </section>
+          )}
           <ProductDocumentDownloads content={content} productId={product.id} />
           {/* Inquiry & Action Module (No Cart) */}
           <div className="bg-stone-50 p-5 rounded-2xl border border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-4">
