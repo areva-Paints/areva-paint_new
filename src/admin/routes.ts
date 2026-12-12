@@ -416,7 +416,8 @@ function validate(c: SiteContent) {
     if (
       p.specSheetUrl !== undefined &&
       p.specSheetUrl !== "" &&
-      (!/^\/uploads\/[a-f0-9-]+\.pdf$/.test(p.specSheetUrl) ||
+      (typeof p.specSheetUrl !== "string" ||
+        !/^\/uploads\/[a-f0-9-]+\.pdf$/.test(p.specSheetUrl) ||
         !fs.existsSync(
           path.join(dataDir, "uploads", path.basename(p.specSheetUrl)),
         ))

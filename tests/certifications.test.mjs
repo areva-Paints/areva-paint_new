@@ -130,6 +130,10 @@ test("document cards validate, exclude hidden cards, preserve older clients and 
     );
     assert.equal(uploaded.status, 201);
     const url = (await uploaded.json()).url;
+    const preview = await request(url + "?view=inline", undefined, false);
+    assert.equal(preview.headers.get("content-disposition"), "inline");
+    assert.deepEqual(Buffer.from(await preview.arrayBuffer()), pdf);
+    content.products[0].specSheetUrl = url;
     const file = await request(url, undefined, false);
     assert.match(file.headers.get("content-disposition"), /attachment/);
     assert.match(file.headers.get("content-security-policy"), /sandbox/);
@@ -167,6 +171,7 @@ test("document cards validate, exclude hidden cards, preserve older clients and 
       await request("/api/content", undefined, false)
     ).json();
     assert.deepEqual(published.certifications, [created]);
+    assert.equal(published.products[0].specSheetUrl, url);
     const html = await (
       await request(
         "/assets/aistudio/areva-paints_a2364c60.html",
@@ -178,6 +183,9 @@ test("document cards validate, exclude hidden cards, preserve older clients and 
     assert.ok(!html.includes("UNPUBLISHED-DOCUMENT-DRAFT"));
     assert.ok(!html.includes("<script>alert(1)</script>"));
     assert.match(html, /cd-product-documents/);
+    assert.ok(html.includes(JSON.stringify([content.products[0].image, url]).slice(1)));
+    assert.ok(html.includes(`href="'+p[5]+'?view=inline"`));
+    assert.ok(html.includes(`data-p="'+i+'">View specifications &amp; photo`));
     assert.match(html, /Report download/);
     content = await save({
       ...content,

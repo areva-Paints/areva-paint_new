@@ -181,7 +181,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   Product technical data sheet
                 </h3>
                 <a
-                  href={product.specSheetUrl}
+                  href={product.specSheetUrl + "?view=inline"}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-semibold text-amber-800 underline"
