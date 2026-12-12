@@ -114,7 +114,7 @@ export function legacyPage() {
   );
   html = html.replace("Tap ♡ to save a colour. Shade names and codes are samples.", "Tap ♡ beside a shade to save it to your palette.");
   html = html.replace('swatches: C.map(value=>({name:value[0],code:value[1],hex:value[2],family:value[3],tones:value[4]})),', () => `swatches: ${json(c.colours)},`);
-  html = html.replace('</head>', '<link rel="stylesheet" href="/assets/shade-library.css?v=2"></head>');
+  html = html.replace('</head>', '<link rel="stylesheet" href="/assets/shade-library.css?v=3"></head>');
   html = html.replace('<input id="q" type="search" placeholder="Search colour by name or code" aria-label="Search colours"><div class="sw" id="sw"></div>', '');
   html = html.replace(/(<section id="visualizer"[\s\S]*?)(<\/section>)/, (_match, body: string, end) => {
     const heading = '<div class="ap-title"><h2>Paint your home</h2><p>Select a wall. Make it white, paint it, or add a brush design.</p></div>';
