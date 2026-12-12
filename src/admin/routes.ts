@@ -866,6 +866,13 @@ export function uploads() {
         return res.sendStatus(404);
       return next(error);
     }
+    if (req.query.view === "inline" && name.endsWith(".pdf")) {
+      res.setHeader("Content-Disposition", "inline");
+      res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.type("application/pdf");
+      return res.sendFile(path.join(directory, name.slice(1)));
+    }
     return serve(req, res, next);
   }) as express.RequestHandler;
 }
