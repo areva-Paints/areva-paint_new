@@ -145,8 +145,12 @@ test("product display fields validate, persist, render safely and keep calculato
         coats: 2,
       })
     ).json();
-    assert.equal(estimate.netPaintableAreaSqFt, 360);
-    assert.equal(estimate.recommendedTotalLiters, 16);
+    // Legacy clients can still send obsolete fields without changing the estimate.
+    assert.equal(estimate.netPaintableAreaSqFt, 120);
+    assert.equal(saved.calculationBasis, "area");
+    assert.deepEqual(estimate.dimensions, { length: 12, width: 10 });
+    assert.ok(!("deductions" in estimate));
+    assert.equal(estimate.recommendedTotalLiters, 5.5);
     const publicProduct = (await (await req("/api/products/" + p.id)).json())
       .product;
     assert.deepEqual(publicProduct.specs, saved.specs);

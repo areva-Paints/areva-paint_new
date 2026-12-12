@@ -13,7 +13,7 @@ export interface Product {
   availableSizes: number[]; // in Liters, e.g. [1, 4, 10, 20]
   coverageSqFtPerLiter: number;
   coverageUnit?: 'L' | 'kg';
-  calculationBasis?: 'wall' | 'floor';
+  calculationBasis?: 'area' | 'floor';
   sheen: string;
   vocLevel: 'Zero VOC (<5g/L)' | 'Low VOC (<30g/L)' | 'Standard';
   washability: 'Class 1 (Scrubbable)' | 'High Washable' | 'Wipeable' | 'Specialist';

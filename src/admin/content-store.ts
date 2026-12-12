@@ -70,7 +70,7 @@ export function defaults(): SiteContent {
           p.image || `/api/content/legacy-image/${p.id.replace("legacy-", "")}`,
         coverageSqFtPerLiter: p.coverage ?? match?.coverageSqFtPerLiter ?? 0,
         coverageUnit: p.unit as "L" | "kg",
-        calculationBasis: p.basis as "wall" | "floor",
+        calculationBasis: p.basis as "area" | "floor",
       };
     }),
     dealers: seed.dealers,
@@ -93,7 +93,12 @@ export function readContent(): SiteContent {
       ...item,
       categoryIds: item.categoryIds ?? [],
     })),
-    products: content.products,
+    // Older catalogues used a height-based "wall" mode. Only floor products
+    // need special handling now, as their quantity always uses one coat.
+    products: content.products.map((p: SiteContent["products"][number]) => ({
+      ...p,
+      calculationBasis: p.calculationBasis === "floor" ? "floor" : "area",
+    })),
     dealers: content.dealers,
     landingImages: content.landingImages,
     galleryProjects: (content.galleryProjects ?? []).map((project) => ({

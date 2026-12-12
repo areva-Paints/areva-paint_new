@@ -332,23 +332,23 @@ test("admin authentication, uploads, validation, public integration and persiste
     assert.equal(dealers.total, 1);
     const estimate = await (
       await req("/api/calculator/estimate", "POST", {
-        length: 12,
-        width: 10,
-        height: 9,
-        doors: 1,
-        windows: 1,
+        length: 14,
+        width: 12,
         productId: "test-product",
         coats: 2,
       })
     ).json();
-    assert.equal(estimate.netPaintableAreaSqFt, 360);
-    assert.equal(estimate.recommendedTotalLiters, 16);
+    assert.deepEqual(estimate.dimensions, { length: 14, width: 12 });
+    assert.equal(estimate.netPaintableAreaSqFt, 168);
+    assert.equal(estimate.recommendedTotalLiters, 7.5);
     const html = await (
       await req("/assets/aistudio/areva-paints_a2364c60.html")
     ).text();
     assert.ok(html.includes("A new landing image"));
     assert.ok(html.includes("Test Dealer"));
     assert.ok(html.includes("Test coating"));
+    assert.ok(!html.includes("Height (ft)"));
+    assert.ok(!html.includes('id="ch"'));
     assert.ok(html.includes("Test coating $&"), "Saved product names must retain literal replacement characters");
     assert.ok(html.includes("A new landing image $&"));
     assert.ok(html.includes("Test Dealer $&"));

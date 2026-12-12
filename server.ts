@@ -253,9 +253,6 @@ app.post(
     const {
       length,
       width,
-      height,
-      doors = 0,
-      windows = 0,
       coats = 2,
       productId,
     } = req.body;
@@ -275,16 +272,13 @@ app.post(
     if (
       !numberInRange(length, 0.1, 10000) ||
       !numberInRange(width, 0.1, 10000) ||
-      !numberInRange(height, 0.1, 1000) ||
-      !numberInRange(doors, 0, 1000, true) ||
-      !numberInRange(windows, 0, 1000, true) ||
       !numberInRange(coats, 1, 10, true) ||
       typeof productId !== "string" ||
       productId.length > 100
     )
       return res.status(400).json({
         error:
-          "Enter valid positive dimensions, 0–1,000 doors/windows and 1–10 coats.",
+          "Enter length and width between 0.1 and 10,000 feet and 1–10 coats.",
       });
     const product = readContent().products.find((p) => p.id === productId);
     if (!product)
@@ -297,12 +291,7 @@ app.post(
         .status(400)
         .json({ error: "Coverage has not been configured for this product." });
 
-    const grossWallArea = 2 * (Number(length) + Number(width)) * Number(height);
-    const deductions = Number(doors) * 21 + Number(windows) * 15;
-    const netArea =
-      product.calculationBasis === "floor"
-        ? Number(length) * Number(width)
-        : Math.max(0, grossWallArea - deductions);
+    const netArea = Number(length) * Number(width);
     const effectiveCoats =
       product.calculationBasis === "floor" ? 1 : Number(coats);
 
@@ -339,15 +328,8 @@ app.post(
       dimensions: {
         length: Number(length),
         width: Number(width),
-        height: Number(height),
       },
-      deductions: {
-        doors: Number(doors),
-        windows: Number(windows),
-        totalSqFt: deductions,
-      },
-      grossWallAreaSqFt: grossWallArea,
-      netPaintableAreaSqFt: Math.round(netArea),
+      netPaintableAreaSqFt: Math.round(netArea * 100) / 100,
       coats: effectiveCoats,
       unit: product.coverageUnit || "L",
       exactLitersRequired: Math.round(exactLiters * 100) / 100,

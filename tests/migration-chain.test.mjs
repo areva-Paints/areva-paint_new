@@ -82,6 +82,7 @@ for (const schema of ["public", "areva"])
       await db.exec(`INSERT INTO products(id,category_id,name,description,image_url,sheen,voc_level,washability) VALUES ('legacy-product','interior','Legacy product','Legacy description','/assets/legacy.png','Soft Sheen','Standard','Wipeable');
       INSERT INTO enquiries(id,full_name,phone,product_id,product_name) VALUES ('legacy-enquiry','Legacy customer','9000000000','legacy-product','Legacy product');
       INSERT INTO gallery_projects(id,title) VALUES ('legacy-project','Legacy project');`);
+      await db.exec("INSERT INTO products(id,category_id,name,description,image_url,sheen,voc_level,washability,calculation_basis) SELECT 'floor-product',category_id,name,description,image_url,sheen,voc_level,washability,'floor' FROM products WHERE id='legacy-product'");
       const migrations = (await readdir("database/migrations"))
         .filter((file) => /^\d{3}-.+\.sql$/.test(file))
         .sort();
@@ -99,6 +100,11 @@ for (const schema of ["public", "areva"])
           );
       }
       assert.deepEqual(await contract(db, schema), expected);
+      assert.deepEqual(
+        (await db.query("SELECT calculation_basis FROM products WHERE id IN ('legacy-product','floor-product') ORDER BY id")).rows,
+        [{ calculation_basis: "floor" }, { calculation_basis: "area" }],
+      );
+      await assert.rejects(db.exec("UPDATE products SET calculation_basis = 'wall' WHERE id = 'legacy-product'"));
       assert.equal(
         (await db.query("SELECT name FROM products WHERE id='legacy-product'"))
           .rows[0].name,

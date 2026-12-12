@@ -408,7 +408,7 @@ export function AdminPage() {
         categoryName: CATEGORIES[0].name,
         coverageSqFtPerLiter: 120,
         coverageUnit: "L",
-        calculationBasis: "wall",
+        calculationBasis: "area",
         recommendedCoats: 2,
         availableSizes: [1, 4, 10, 20],
         sheen: "Soft Sheen",
@@ -1378,17 +1378,15 @@ export function AdminPage() {
                           <option value="kg">Kilogram (kg)</option>
                         </select>
                       </Field>
-                      <Field label="Area calculation">
+                      <Field label="Coat calculation" hint="Area is always length × width in feet.">
                         <select
-                          value={(editor as Product).calculationBasis || "wall"}
+                          value={(editor as Product).calculationBasis || "area"}
                           onChange={(e) =>
                             patch("calculationBasis", e.target.value)
                           }
                         >
-                          <option value="wall">
-                            Walls (length, width and height)
-                          </option>
-                          <option value="floor">Floor (length × width)</option>
+                          <option value="area">Use selected coats</option>
+                          <option value="floor">Fixed single coat (floor)</option>
                         </select>
                       </Field>
                       <Field label="Recommended coats">
@@ -1462,7 +1460,7 @@ export function AdminPage() {
                           {(editor as Product).coverageUnit || "L"}
                         </strong>
                         <p>
-                          A 1,000 sq ft area with{" "}
+                          A 40 × 25 ft area (1,000 sq ft) with{" "}
                           {(editor as Product).calculationBasis === "floor"
                             ? 1
                             : (editor as Product).recommendedCoats}{" "}

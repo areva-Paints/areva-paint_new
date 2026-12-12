@@ -66,7 +66,7 @@ export function legacyPage() {
       0,
       esc(p.sheen),
       p.coverageUnit || "L",
-      p.calculationBasis || "wall",
+      p.calculationBasis || "area",
     ]);
   const dealers = c.dealers.map((d) => ({
     ...d,

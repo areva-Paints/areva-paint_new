@@ -416,7 +416,7 @@ function validate(c: SiteContent) {
     if (
       (p.coverageUnit !== undefined && !["L", "kg"].includes(p.coverageUnit)) ||
       (p.calculationBasis !== undefined &&
-        !["wall", "floor"].includes(p.calculationBasis))
+        !["area", "floor", "wall"].includes(p.calculationBasis))
     )
       throw new ValidationError("Invalid coverage unit or calculation basis.");
     if (
@@ -560,7 +560,9 @@ contentRouter.put("/admin/content", (req, res, next) => {
         if (specs[key] === undefined && previous?.specs[key] !== undefined)
           (specs as any)[key] = previous.specs[key];
       }
-      return { ...product, specs };
+      // Accept old editor submissions, but never persist the obsolete wall formula.
+      const basis = product.calculationBasis ?? previous?.calculationBasis;
+      return { ...product, specs, calculationBasis: basis === "floor" ? "floor" : "area" };
     });
     const previousShades = new Map(
       current.colours.map((shade) => [shade.code.toUpperCase(), shade]),

@@ -249,7 +249,7 @@ PDF upload stores a reference file. PDF.js extracts selectable text for a previe
 | GET | `/api/products/:id` | One product, or 404 |
 | GET | `/api/shades` | Optional family, tone and name/code search; returns family list and tone counts |
 | GET | `/api/dealers` | Optional state filter |
-| POST | `/api/calculator/estimate` | Dimensions, doors/windows, coats and product ID; returns estimated material and packaging |
+| POST | `/api/calculator/estimate` | Length, width, coats and product ID; returns estimated material and packaging |
 | POST | `/api/enquiries` | Topic, full name, phone, city, optional product/shade/message; persists a private enquiry ticket |
 | GET | `/api/enquiries` | Private saved enquiry list; requires an admin session |
 | GET | `/api/content/legacy-image/:index` | Extracts an existing embedded product image as a normal image response |
@@ -347,9 +347,9 @@ PostgreSQL would store **asset URLs**, not replace the image/PDF storage itself.
 
 ## 8. Calculator behaviour
 
-The product's coverage, unit and wall/floor basis are read from shared content. A coverage value of 0 means “Not set” and excludes it from usable estimates.
+The product's coverage, unit and coat setting are read from shared content. A coverage value of 0 means “Not set” and excludes it from usable estimates.
 
-Wall area is `2 × (length + width) × height`, less 21 sq ft per door and 15 sq ft per window, floored at zero. Floor area is `length × width`; the current implementation uses one effective coat for floor-basis calculations. Required material is `net area × effective coats ÷ coverage`, with an allowance.
+Surface area is `length × width` in square feet. Required material is `area × coats ÷ coverage`, plus the safety allowance. Floor products use one coat.
 
 The React and attached public calculators offer an allowance from 0–30%, initially 10%. The standalone REST estimate endpoint currently fixes the allowance at 10% and rounds up to the nearest half unit. The React calculator also uses half-unit rounding.
 
@@ -574,7 +574,7 @@ The illustrated home cards use `src/data/categoryArt.ts`, `CategorySceneCard.tsx
 | image_url | text | Uploaded image path or existing image endpoint |
 | coverage_sq_ft_per_unit | numeric | Square feet covered per coat; 0 means not configured |
 | coverage_unit | varchar(2) | `L` or `kg` |
-| calculation_basis | varchar(5) | `wall` or `floor` |
+| calculation_basis | varchar(5) | `area` or single-coat `floor` |
 | recommended_coats | smallint | 1–10 coats |
 | sheen | varchar(100) | Free-text finish, such as High Sheen or Soft Sheen |
 | voc_level | varchar(30) | Current VOC choices |
@@ -845,7 +845,7 @@ CREATE TABLE products (
   coverage_sq_ft_per_unit numeric NOT NULL DEFAULT 0
     CHECK (coverage_sq_ft_per_unit BETWEEN 0 AND 10000),
   coverage_unit varchar(2) NOT NULL DEFAULT 'L' CHECK (coverage_unit IN ('L', 'kg')),
-  calculation_basis varchar(5) NOT NULL DEFAULT 'wall' CHECK (calculation_basis IN ('wall', 'floor')),
+  calculation_basis varchar(5) NOT NULL DEFAULT 'area' CHECK (calculation_basis IN ('area', 'floor')),
   recommended_coats smallint NOT NULL DEFAULT 2 CHECK (recommended_coats BETWEEN 1 AND 10),
   sheen varchar(100) NOT NULL CHECK (btrim(sheen) <> ''),
   voc_level varchar(30) NOT NULL CHECK (voc_level IN ('Zero VOC (<5g/L)', 'Low VOC (<30g/L)', 'Standard')),

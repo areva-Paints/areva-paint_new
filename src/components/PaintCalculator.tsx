@@ -29,9 +29,6 @@ export const PaintCalculator: React.FC<PaintCalculatorProps> = ({
   const PRODUCTS = (useSiteContent()?.products || DEFAULT_PRODUCTS).filter(p => p.coverageSqFtPerLiter > 0);
   const [length, setLength] = useState<number>(14);
   const [width, setWidth] = useState<number>(12);
-  const [height, setHeight] = useState<number>(10);
-  const [doors, setDoors] = useState<number>(1);
-  const [windows, setWindows] = useState<number>(2);
   const [coats, setCoats] = useState<number>(2);
   const [safetyAllowance, setSafetyAllowance] = useState<number>(10);
   const [selectedProductId, setSelectedProductId] = useState<string>('sheen-pro');
@@ -51,12 +48,10 @@ export const PaintCalculator: React.FC<PaintCalculatorProps> = ({
 
   const selectedProduct = PRODUCTS.find((p) => p.id === selectedProductId) || filteredProducts[0] || PRODUCTS[0];
 
-  // Calculation Math
-  const grossWallArea = 2 * (length + width) * height;
-  const deductions = doors * 21 + windows * 15;
   const unit = selectedProduct.coverageUnit || 'L';
   const appliedCoats = selectedProduct.calculationBasis === 'floor' ? 1 : coats;
-  const netArea = selectedProduct.calculationBasis === 'floor' ? length * width : Math.max(0, grossWallArea - deductions);
+  const validSize = [length, width].every(value => value >= 0.1 && value <= 10000);
+  const netArea = validSize ? length * width : 0;
 
   // Default allowance stays at 10%; customers can adjust it for their project.
   const exactLiters = (netArea * appliedCoats) / selectedProduct.coverageSqFtPerLiter;
@@ -91,7 +86,7 @@ export const PaintCalculator: React.FC<PaintCalculatorProps> = ({
   const handleSendEstimate = () => {
     onRequestQuoteWithEstimate({
       productName: selectedProduct.name,
-      paintableArea: Math.round(netArea),
+      paintableArea: Math.round(netArea * 100) / 100,
       litersNeeded: totalLitersWithWastage,
       canBreakdown: canBreakdownString,
       unit,
@@ -114,7 +109,7 @@ export const PaintCalculator: React.FC<PaintCalculatorProps> = ({
               How much paint does your project require?
             </h2>
             <p className="text-stone-600 text-base mt-2">
-              Select any coating formulation from our catalog to automatically calculate paint volume in Liters based on product-specific coverage, room dimensions, and opening deductions.
+              Enter the length and width of the surface in feet. Material quantity depends on coverage, coats and your safety allowance.
             </p>
           </div>
 
@@ -199,90 +194,44 @@ export const PaintCalculator: React.FC<PaintCalculatorProps> = ({
               </div>
             </div>
 
-            {/* 2. Room Dimensions */}
-            <div>
-              <label className="text-xs font-bold text-stone-900 block mb-2">
-                2. Room Dimensions (Feet)
-              </label>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
+            <fieldset>
+              <legend className="text-xs font-bold text-stone-900 mb-2">
+                2. Surface size (feet)
+              </legend>
+              <div className="grid grid-cols-2 gap-3">
+                <label>
                   <span className="text-[11px] text-stone-500 block mb-1">Length (ft)</span>
-                  <input
-                    type="number"
-                    min="1"
-                    max="100"
-                    value={length}
-                    onChange={(e) => setLength(Math.max(1, Number(e.target.value)))}
-                    className="w-full px-3 py-2 text-sm font-semibold border border-stone-200 rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </div>
-                <div>
+                  <input type="number" min="0.1" max="10000" step="any"
+                    value={length || ''}
+                    onChange={(e) => setLength(Math.max(0, Number(e.target.value)))}
+                    className="w-full px-3 py-2 text-sm font-semibold border border-stone-200 rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                </label>
+                <label>
                   <span className="text-[11px] text-stone-500 block mb-1">Width (ft)</span>
-                  <input
-                    type="number"
-                    min="1"
-                    max="100"
-                    value={width}
-                    onChange={(e) => setWidth(Math.max(1, Number(e.target.value)))}
-                    className="w-full px-3 py-2 text-sm font-semibold border border-stone-200 rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </div>
-                <div>
-                  <span className="text-[11px] text-stone-500 block mb-1">Height (ft)</span>
-                  <input
-                    type="number"
-                    min="6"
-                    max="30"
-                    value={height}
-                    onChange={(e) => setHeight(Math.max(1, Number(e.target.value)))}
-                    className="w-full px-3 py-2 text-sm font-semibold border border-stone-200 rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </div>
+                  <input type="number" min="0.1" max="10000" step="any"
+                    value={width || ''}
+                    onChange={(e) => setWidth(Math.max(0, Number(e.target.value)))}
+                    className="w-full px-3 py-2 text-sm font-semibold border border-stone-200 rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                </label>
               </div>
-            </div>
+              {!validSize && <p role="status" className="mt-2 text-xs text-red-700">
+                Enter a length and width between 0.1 and 10,000 feet.
+              </p>}
+            </fieldset>
 
-            {/* 3. Deductions & Application Coats */}
-            <div>
-              <label className="text-xs font-bold text-stone-900 block mb-2">
-                3. Openings & Application Coats
-              </label>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <span className="text-[11px] text-stone-500 block mb-1">Doors (-21 sq ft)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="20"
-                    value={doors}
-                    onChange={(e) => setDoors(Math.max(0, Number(e.target.value)))}
-                    className="w-full px-3 py-2 text-sm font-semibold border border-stone-200 rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </div>
-                <div>
-                  <span className="text-[11px] text-stone-500 block mb-1">Windows (-15 sq ft)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="30"
-                    value={windows}
-                    onChange={(e) => setWindows(Math.max(0, Number(e.target.value)))}
-                    className="w-full px-3 py-2 text-sm font-semibold border border-stone-200 rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </div>
-                <div>
-                  <span className="text-[11px] text-stone-500 block mb-1">Number of Coats</span>
-                  <select
-                    value={coats}
-                    onChange={(e) => setCoats(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-sm font-semibold border border-stone-200 rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium"
-                  >
-                    <option value={1}>1 Coat (Touch-up / Primer)</option>
-                    <option value={2}>2 Coats (Standard Opacity)</option>
-                    <option value={3}>3 Coats (High-Build / Exterior)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
+            <label className="text-xs font-bold text-stone-900 block">
+              3. Number of coats
+              <select
+                value={appliedCoats}
+                disabled={selectedProduct.calculationBasis === 'floor'}
+                onChange={(e) => setCoats(Number(e.target.value))}
+                className="mt-2 w-full px-3 py-2 text-sm border border-stone-200 rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium"
+              >
+                <option value={1}>1 coat</option>
+                <option value={2}>2 coats (standard)</option>
+                <option value={3}>3 coats</option>
+              </select>
+            </label>
 
             <div>
               <label htmlFor="safety-allowance" className="text-xs font-bold text-stone-900 block mb-2">
@@ -319,16 +268,16 @@ export const PaintCalculator: React.FC<PaintCalculatorProps> = ({
                 {selectedProduct.name}
               </h3>
               <p className="text-xs text-stone-400 mt-1">
-                Calculated for {appliedCoats} coats with {selectedProduct.coverageSqFtPerLiter} sq ft/{unit} coverage + {safetyAllowance}% safety allowance.
+                Calculated for {appliedCoats} {appliedCoats === 1 ? "coat" : "coats"} with {selectedProduct.coverageSqFtPerLiter} sq ft/{unit} coverage + {safetyAllowance}% safety allowance.
               </p>
             </div>
 
             {/* Key Metrics */}
             <div className="grid grid-cols-2 gap-4 py-4 border-y border-stone-800">
               <div>
-                <span className="text-xs text-stone-400 block font-medium">Net Paintable Area</span>
+                <span className="text-xs text-stone-400 block font-medium">Area (length × width)</span>
                 <span className="font-mono text-3xl font-extrabold text-white tabular-nums">
-                  {Math.round(netArea)}
+                  {Math.round(netArea * 100) / 100}
                 </span>
                 <span className="text-xs text-stone-400 ml-1">sq ft</span>
               </div>
@@ -362,6 +311,7 @@ export const PaintCalculator: React.FC<PaintCalculatorProps> = ({
             {/* Send Estimate Action */}
             <div className="pt-2">
               <button
+                disabled={!validSize}
                 onClick={handleSendEstimate}
                 className="w-full py-4 px-4 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-md active:scale-[0.99]"
               >

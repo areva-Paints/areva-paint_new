@@ -71,7 +71,7 @@ The illustrated home cards use `src/data/categoryArt.ts`, `CategorySceneCard.tsx
 | image_url | text | Uploaded image path or existing image endpoint |
 | coverage_sq_ft_per_unit | numeric | Square feet covered per coat; 0 means not configured |
 | coverage_unit | varchar(2) | `L` or `kg` |
-| calculation_basis | varchar(5) | `wall` or `floor` |
+| calculation_basis | varchar(5) | `area` or single-coat `floor` |
 | recommended_coats | smallint | 1–10 coats |
 | sheen | varchar(100) | Free-text finish, such as High Sheen or Soft Sheen |
 | voc_level | varchar(30) | Current VOC choices |

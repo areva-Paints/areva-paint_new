@@ -879,7 +879,7 @@ Stores a product card, its calculation configuration and technical/warranty disp
 | `image_url`               | `text`           | yes      | —                           | Public image URL/path; image bytes are stored separately.                               |
 | `coverage_sq_ft_per_unit` | `numeric`        | yes      | `0`                         | Numeric coverage in square feet per configured unit; 0 means not configured.            |
 | `coverage_unit`           | `varchar(2)`     | yes      | `'L'::character varying`    | Unit for coverage/quantity: `L` or `kg`.                                                |
-| `calculation_basis`       | `varchar(5)`     | yes      | `'wall'::character varying` | Area basis: `wall` or `floor`.                                                          |
+| `calculation_basis`       | `varchar(5)`     | yes      | `'area'::character varying` | Length × width for all products. `floor` fixes coats at one.                                                          |
 | `recommended_coats`       | `smallint`       | yes      | `2`                         | Recommended coat count, 1–10.                                                           |
 | `sheen`                   | `varchar(100)`   | yes      | —                           | Finish/sheen description, required.                                                     |
 | `voc_level`               | `varchar(30)`    | yes      | —                           | One of `Zero VOC (<5g/L)`, `Low VOC (<30g/L)`, `Standard`.                              |

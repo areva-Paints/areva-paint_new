@@ -25,7 +25,7 @@ CREATE TABLE products (
   coverage_sq_ft_per_unit numeric NOT NULL DEFAULT 0
     CHECK (coverage_sq_ft_per_unit BETWEEN 0 AND 10000),
   coverage_unit varchar(2) NOT NULL DEFAULT 'L' CHECK (coverage_unit IN ('L', 'kg')),
-  calculation_basis varchar(5) NOT NULL DEFAULT 'wall' CHECK (calculation_basis IN ('wall', 'floor')),
+  calculation_basis varchar(5) NOT NULL DEFAULT 'area' CHECK (calculation_basis IN ('area', 'floor')),
   recommended_coats smallint NOT NULL DEFAULT 2 CHECK (recommended_coats BETWEEN 1 AND 10),
   sheen varchar(100) NOT NULL CHECK (btrim(sheen) <> ''),
   voc_level varchar(30) NOT NULL CHECK (voc_level IN ('Zero VOC (<5g/L)', 'Low VOC (<30g/L)', 'Standard')),
