@@ -1,0 +1,147 @@
+.review-page {
+  background: linear-gradient(145deg, #efe7fa, #faf8fc 55%, #ffefe0);
+  min-height: 100dvh;
+  padding: clamp(12px, 4vw, 52px);
+  color: #2e1d42;
+  font:
+    16px/1.55 Arial,
+    sans-serif;
+}
+.review-sheet {
+  max-width: 760px;
+  margin: auto;
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 15px 60px #35145312;
+  padding: clamp(20px, 5vw, 48px);
+}
+.review-sheet a {
+  color: #652992;
+  font-weight: 700;
+}
+.review-sheet h1 {
+  margin: 22px 0 10px;
+  font:
+    700 clamp(30px, 5vw, 44px)/1.15 Georgia,
+    serif;
+}
+.review-sheet p,
+.review-sheet small {
+  color: #635874;
+}
+.review-sheet fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.review-sheet form > fieldset,
+.review-fields {
+  display: grid;
+  gap: 18px;
+}
+.review-sheet form > fieldset {
+  margin-top: 26px;
+}
+.review-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+}
+.review-sheet label,
+.review-sheet legend {
+  display: grid;
+  gap: 6px;
+  font-weight: bold;
+  min-width: 0;
+}
+.review-sheet
+  :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #d7c9e5;
+  border-radius: 10px;
+  font-weight: 400;
+  background: #fdfcff;
+}
+.review-sheet .review-stars label {
+  display: inline-block;
+  position: relative;
+  cursor: pointer;
+}
+.review-stars input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+.review-stars span {
+  display: inline-block;
+  color: #cfc7d9;
+  font-size: 36px;
+  width: 44px;
+}
+.review-stars .chosen,
+.review-stars label:hover span {
+  color: #d58100;
+}
+.review-stars input:focus-visible + span {
+  outline: 2px solid #652992;
+}
+.review-sheet button,
+.review-sheet .review-picker {
+  cursor: pointer;
+  color: white;
+  background: #652992;
+  border: 0;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-weight: bold;
+}
+.review-sheet .review-picker {
+  position: relative;
+  width: fit-content;
+  padding: 10px 16px;
+  background: #f3eafc;
+  color: #552074;
+  overflow: hidden;
+}
+.review-sheet button:disabled {
+  opacity: 0.6;
+}
+.review-sheet .review-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  font-weight: 400;
+}
+.review-consent input {
+  margin-top: 4px;
+  flex: none;
+}
+.review-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.review-file button {
+  background: #f6f0fd;
+  padding: 6px 12px;
+  color: #652992;
+}
+.review-sheet [role="alert"] {
+  color: #ac2040;
+}
+.review-picker input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.review-picker:focus-within {
+  outline: 2px solid #652992;
+}

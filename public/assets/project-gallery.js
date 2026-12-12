@@ -94,6 +94,11 @@
     });
   });
 
+  if (new URLSearchParams(window.location.search).get("tab") === "reviews") {
+    const reviews = tabs.find(tab => tab.dataset.gaTab === "reviews");
+    if (reviews) selectTab(reviews);
+  }
+
   const filters = Array.from(section.querySelectorAll(".ga-filter[data-ga-filter]"));
   const projectFilters = Array.from(section.querySelectorAll("[data-pg-filter]"));
   const projectCards = Array.from(section.querySelectorAll(".pg-card[data-pg-category]"));

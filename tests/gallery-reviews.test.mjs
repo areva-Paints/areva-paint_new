@@ -10,7 +10,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import net from "node:net";
 
-test("gallery reviews validate, publish safely, preserve dates, survive older clients and record history", async () => {
+test("legacy gallery reviews validate, remain private, preserve dates, survive older clients and record history", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "areva-reviews-test-"));
   const port = await new Promise((resolve) => {
     const server = net.createServer();
@@ -118,14 +118,14 @@ test("gallery reviews validate, publish safely, preserve dates, survive older cl
       updated = content.galleryReviews[0].updatedAt;
     assert.notEqual(created, review.createdAt);
     const publicContent = await (await request("/api/content")).json();
-    assert.deepEqual(publicContent.galleryReviews, content.galleryReviews);
+    assert.deepEqual(publicContent.galleryReviews, []);
     assert.equal(publicContent.adminHistory, undefined);
     const html = await (await request("/attached-page#gallery")).text();
     assert.ok(html.includes('data-ga-tab="reviews"'));
-    assert.ok(html.includes("Reviewer &lt;script&gt; &amp; name"));
+    assert.ok(!html.includes("Reviewer &lt;script&gt; &amp; name"));
     assert.ok(!html.includes("<img src=x onerror=alert(1)>"));
-    assert.ok(html.includes("Literal &lt;img"));
-    assert.ok(html.includes(image));
+    assert.ok(!html.includes("Literal &lt;img"));
+    assert.ok(!html.includes(image));
     content = await save({
       ...content,
       galleryReviews: content.galleryReviews.map((row) => ({
@@ -225,4 +225,62 @@ test("gallery reviews validate, publish safely, preserve dates, survive older cl
     await stop();
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+import { testServer } from "./helpers/server.mjs";
+import sharp from "sharp";
+
+test("customer reviews, contact details and media require independent approval", async () => {
+  const server = await testServer();
+  const {request} = server;
+  const queue = "/api/admin/reviews";
+  try {
+    await server.start();
+    const content = async () => (await request("/api/content")).json();
+    const png = await sharp({create:{width:12,height:12,channels:3,background:"red"}})
+      .withExif({IFD0:{Artist:"PrivateArtist"}}).png().toBuffer();
+    const submission = {
+      productId: (await content()).products[0].id,
+      name:"PrivateReviewer", phone:"6000000001", email:"hidden@example.org",
+      place:"PrivatePlace", message:"PrivateMessage", rating:4, consent:true,
+      status:"approved", media:["data:image/png;base64," + png.toString("base64")],
+    };
+    const submit = changes => request("/api/reviews",{...submission,...changes},"POST",false);
+    for (const change of [{rating:6},{productId:"unknown-product"},{media:["data:image/jpeg;base64,YmFk"]}])
+      assert.equal((await submit(change)).status,400);
+    assert.deepEqual(await (await submit({})).json(),{status:"pending"});
+    assert.equal((await request(queue)).status,401);
+    await server.login();
+    const [row] = await (await request(queue)).json();
+    assert.equal(row.status,"pending");
+    assert.equal(row.email,submission.email);
+    const media = "/media/" + row.media[0];
+    const getPublic = () => request("/api/reviews" + media,undefined,"GET",false);
+    assert.equal((await request(queue + media)).status,200);
+    assert.equal((await request(queue + media,undefined,"GET",false)).status,401);
+    assert.equal((await getPublic()).status,404);
+    assert.deepEqual((await content()).approvedReviews,[]);
+    const decision = (expected,status,auth=true) =>
+      request(queue+"/"+row.id,{expected,status},"PATCH",auth);
+    assert.equal((await decision("pending","approved",false)).status,401);
+    assert.equal((await decision("pending","rejected")).status,200);
+    assert.equal((await getPublic()).status,404);
+    assert.equal((await decision("pending","approved")).status,409);
+    assert.equal((await decision("rejected","approved")).status,200);
+    const visible = await content();
+    assert.deepEqual(visible.approvedReviews,[{rating:4,media:["/api/reviews"+media]}]);
+    const html = await (await request("/attached-page")).text();
+    assert.ok(html.includes("/api/reviews"+media));
+    for(const key of ["phone","email","name","place","message"]) {
+      assert.ok(!html.includes(submission[key]));
+      assert.ok(!JSON.stringify(visible).includes(submission[key]));
+    }
+    const response = await getPublic();
+    assert.equal(response.status,200);
+    assert.match(response.headers.get("cache-control"),/no-store/);
+    assert.equal((await sharp(Buffer.from(await response.arrayBuffer())).metadata()).exif,undefined);
+    assert.equal((await decision("approved","rejected")).status,200);
+    assert.equal((await getPublic()).status,404);
+    assert.deepEqual((await content()).approvedReviews,[]);
+  } finally { await server.dispose(); }
 });

@@ -39,7 +39,7 @@ export function legacyPage() {
   html = html.replace("<!-- CERTIFICATIONS_DOCUMENTS -->", () => slots.section(renderToStaticMarkup(createElement(CertificationsSection, { content: c }))));
   html = html.replace("</head>", '<link rel="stylesheet" href="/assets/certifications.css"></head>');
   html = html.replace("<!-- PROJECT_GALLERY -->", () =>
-    slots.add(renderProjectGallery(c.galleryProjects, c.galleryAds, c.galleryReviews)),
+    slots.add(renderProjectGallery(c.galleryProjects, c.galleryAds, c.approvedReviews)),
   );
   const cats = CATEGORIES.map((category) => category.id);
   const productData = c.products.map((p) => [

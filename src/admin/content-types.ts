@@ -96,6 +96,7 @@ export interface CertificationDocument {
 export interface SiteContent {
   certifications: CertificationDocument[];
   galleryReviews: GalleryReview[];
+  approvedReviews?: import("../reviews/types").PublicReview[];
   galleryAds: GalleryAd[];
   galleryProjects: GalleryProject[];
   colours: ColorShade[];

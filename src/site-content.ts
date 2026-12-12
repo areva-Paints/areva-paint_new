@@ -24,7 +24,10 @@ export function resolveContentImages(content: SiteContent): SiteContent {
   return {
     ...content,
     certifications: (content.certifications ?? []).map((item) => ({ ...item, attachments: item.attachments.map((file) => ({ ...file, url: resolve(file.url) })) })),
-    galleryReviews: (content.galleryReviews ?? []).map(review => ({ ...review, image: resolve(review.image) })),
+    galleryReviews: [],
+    approvedReviews: (content.approvedReviews ?? []).map(review => ({
+      rating: review.rating, media: review.media.map(resolve),
+    })),
     galleryAds: (content.galleryAds ?? []).map((ad) => ({
       ...ad,
       image: resolve(ad.image),

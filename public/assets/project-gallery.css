@@ -272,3 +272,12 @@
   padding: 8px 14px; border-radius: 24px; background: #251731df; color: white;
 }
 .pg-photo[hidden], .ga-preview-image[hidden] { display: none; }
+
+.gr-invite { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px; margin-bottom:26px; }
+.gr-invite h3 { color:#351453; font-size:22px; margin:0 0 6px; }
+.gr-invite p { margin:0; color:#665473; line-height:1.6; }
+.gr-invite a { padding:14px 22px; color:white; background:#632a86; border-radius:30px; font-weight:700; text-decoration:none; }
+.gr-invite a:hover { background:#441960; }
+.gr-rating { padding:16px 20px; display:flex; align-items:center; gap:12px; color:#42165f; font-weight:700; }
+.gr-rating span { color:#b06100; letter-spacing:3px; font-size:22px; }
+.gr-card video { display:block; width:100%; max-height:420px; background:#21142a; }

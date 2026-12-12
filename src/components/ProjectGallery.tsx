@@ -309,7 +309,7 @@ export function ProjectGallery() {
             hidden={activeTab !== "reviews"}
           >
             {activeTab === "reviews" && (
-              <GalleryReviews reviews={content?.galleryReviews ?? []} />
+              <GalleryReviews reviews={content?.approvedReviews ?? []} formUrl={contentUrl("/review")} />
             )}
           </div>
         </div>

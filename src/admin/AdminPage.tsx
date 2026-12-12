@@ -212,6 +212,17 @@ export function AdminPage() {
   useEffect(() => {
     if (authenticated && !uploading) void refreshActivity();
   }, [authenticated, uploading, content?.revision]);
+  const [pendingReviews, setPendingReviews] = useState(0);
+  useEffect(() => {
+    if (!authenticated) return;
+    let active = true;
+    const refresh = () => request("/api/admin/reviews/count")
+      .then(data => { if (active) setPendingReviews(data.pending); })
+      .catch(() => {});
+    void refresh();
+    window.addEventListener("focus", refresh);
+    return () => { active = false; window.removeEventListener("focus", refresh); };
+  }, [authenticated, tab]);
   const [galleryView, setGalleryView] = useState<
     "projects" | "ads" | "reviews"
   >("projects");
@@ -721,7 +732,7 @@ export function AdminPage() {
                       : s.id === "galleryProjects"
                         ? content.galleryProjects.length +
                           (content.galleryAds?.length || 0) +
-                          (content.galleryReviews?.length || 0)
+                          pendingReviews
                         : content[s.id].length
                   : 0}
               </span>
@@ -927,7 +938,7 @@ export function AdminPage() {
                   }}
                 >
                   Customer Reviews{" "}
-                  <span>{content.galleryReviews?.length || 0}</span>
+                  <span>{pendingReviews} pending</span>
                 </button>
               </div>
               <div
@@ -969,13 +980,7 @@ export function AdminPage() {
                 hidden={galleryView !== "reviews"}
               >
                 {galleryView === "reviews" && (
-                  <GalleryReviewsManager
-                    content={content}
-                    onChange={update}
-                    onPublish={persist}
-                    onBusy={setUploading}
-                    publishError={error}
-                  />
+                  <GalleryReviewsManager onPending={setPendingReviews} />
                 )}
               </div>
             </>

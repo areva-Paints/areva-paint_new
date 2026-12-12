@@ -13,7 +13,7 @@ import {
   GALLERY_PROJECT_CATEGORIES,
   projectCategory,
 } from "../data/galleryCategories";
-import type { GalleryAd, GalleryProject, GalleryReview } from "./content-types";
+import type { GalleryAd, GalleryProject } from "./content-types";
 
 /* Escape Gallery text before building server-rendered card markup. */
 const escapeHtml = (value: string) =>
@@ -45,7 +45,7 @@ function galleryCover(src: string, alt: string) {
 export function renderProjectGallery(
   projects: GalleryProject[],
   ads: GalleryAd[] = [],
-  reviews: GalleryReview[] = [],
+  reviews: import("../reviews/types").PublicReview[] = [],
 ): string {
   const albums = projects
     .map((project, index) => ({

@@ -19,6 +19,7 @@ const ProductLandingPage = lazy(() =>
 const AdminPage = lazy(() =>
   import("./admin/AdminPage").then((module) => ({ default: module.AdminPage })),
 );
+const ReviewPage = lazy(() => import("./reviews/ReviewPage"));
 const WarrantyPage = lazy(() =>
   import("./warranty/WarrantyPage").then((module) => ({
     default: module.WarrantyPage,
@@ -69,6 +70,8 @@ createRoot(document.getElementById("root")!).render(
         <ContentProvider>
           <ProductLandingPage />
         </ContentProvider>
+      ) : pagePath === "/review" ? (
+        <ContentProvider><ReviewPage /></ContentProvider>
       ) : pagePath === "/warranty" ? (
         <WarrantyPage />
       ) : pagePath === "/admin" ? (

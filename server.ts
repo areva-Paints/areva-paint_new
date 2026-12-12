@@ -6,6 +6,7 @@ import "dotenv/config";
 import { productPagesRouter } from "./src/server/product-pages";
 import { productQrRouter } from "./src/server/product-qr";
 import { publicSiteOrigin } from "./src/data/productLinks";
+import { reviews, reviewAdmin } from "./src/server/reviews";
 import { warrantyRouter, warrantyAdminRouter } from "./src/server/warranty";
 import {
   securityHeaders,
@@ -96,6 +97,7 @@ app.use(
   rateLimit(30, 60000),
   express.json({ limit: "8mb" }),
 );
+app.use("/api/reviews", reviews);
 app.use("/api/warranty", warrantyRouter);
 app.use("/api/admin/content", express.json({ limit: "10mb" }));
 app.use("/api", express.json({ limit: "64kb" }));
@@ -107,6 +109,7 @@ app.use("/api", (req, res, next) => {
     return res.status(400).json({ error: "Send a JSON object." });
   next();
 });
+app.use("/api/admin/reviews", reviewAdmin);
 app.use("/api/admin/warranties", warrantyAdminRouter);
 app.use("/api", contentRouter);
 app.use("/api/admin/products", productQrRouter);

@@ -69,7 +69,7 @@ export function securityHeaders(production: boolean): RequestHandler {
     if (production && req.secure)
       res.setHeader("Strict-Transport-Security", "max-age=31536000");
     const privateRoute =
-      /^\/(admin(?:\/|$)|warranty(?:\/|$)|api\/(?:admin|auth|project|warranty)(?:\/|$))/i.test(
+      /^\/(admin(?:\/|$)|(?:warranty|review)(?:\/|$)|api\/(?:admin|auth|project|warranty)(?:\/|$))/i.test(
         req.path,
       );
     if (privateRoute) {

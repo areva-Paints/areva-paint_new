@@ -2,6 +2,7 @@
  * Own the current private JSON persistence layer for CMS content, accounts and audit history.
  * Revision checks prevent stale full-content saves; SQL files are a separate future storage design.
  */
+import { publicReviews } from "../server/review-store";
 import { writePrivateJson } from "../server/storage";
 import { normalizeShade } from "../data/shadeFamilies";
 import { projectCategory } from "../data/galleryCategories";
@@ -120,6 +121,9 @@ export function readPublicContent(): SiteContent {
   const content = readContent();
   return {
     ...content,
+    // Legacy testimonial records contain customer names and have no approval.
+    galleryReviews: [],
+    approvedReviews: publicReviews(dataDir),
     colours: content.colours.filter((shade) => shade.published !== false),
     certifications: content.certifications.filter((item) => item.published),
   };
