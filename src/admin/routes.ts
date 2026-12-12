@@ -414,6 +414,17 @@ function validate(c: SiteContent) {
     )
       throw new ValidationError("Invalid coverage unit or calculation basis.");
     if (
+      p.specSheetUrl !== undefined &&
+      p.specSheetUrl !== "" &&
+      (!/^\/uploads\/[a-f0-9-]+\.pdf$/.test(p.specSheetUrl) ||
+        !fs.existsSync(
+          path.join(dataDir, "uploads", path.basename(p.specSheetUrl)),
+        ))
+    )
+      throw new ValidationError(
+        "Product specification PDFs must be uploaded through the admin PDF uploader.",
+      );
+    if (
       !record(p.specs) ||
       ![
         "dryingTime",
@@ -854,6 +865,13 @@ export function uploads() {
       if ((error as NodeJS.ErrnoException).code === "ENOENT")
         return res.sendStatus(404);
       return next(error);
+    }
+    if (req.query.view === "inline" && name.endsWith(".pdf")) {
+      res.setHeader("Content-Disposition", "inline");
+      res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.type("application/pdf");
+      return res.sendFile(path.join(directory, name.slice(1)));
     }
     return serve(req, res, next);
   }) as express.RequestHandler;
