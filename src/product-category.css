@@ -66,13 +66,25 @@
 .areva-reference-site #products.pc-catalog .pc-product-visual .pc-name-badge { display: flex; flex-direction: column; align-items: center; justify-content: center; width: min(260px, 100%); aspect-ratio: 1; padding: 26px; border: 1px solid #ffffff55; border-radius: 50%; background: linear-gradient(135deg, #622388, #361052); color: #fff; text-align: center; box-shadow: 0 16px 35px #36105229, inset 0 0 0 9px #ffffff0b; font-family: Arial, sans-serif; cursor: pointer; }
 .areva-reference-site #products.pc-catalog .pc-product-visual .pc-name-badge:hover { background: linear-gradient(135deg, #743396, #431563); }
 .areva-reference-site #products.pc-catalog .pc-product-visual .pc-name-badge { border: 8px solid #fff; }
-.areva-reference-site #products.pc-catalog .pc-product-visual .pc-flip-badge { position: relative; display: block; padding: 0; background: #fff; perspective: 1100px; }
+.areva-reference-site #products.pc-catalog .pc-product-visual .pc-flip-badge { position: relative; display: block; padding: 0; background: #fff; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
 .areva-reference-site #products.pc-catalog .pc-product-visual .pc-flip-badge:hover { background: #fff; }
-.areva-reference-site #products.pc-catalog .pc-flip-inner { display: block; position: relative; width: 100%; height: 100%; border-radius: 50%; transform-style: preserve-3d; transition: transform .4s ease-in-out; }
-.areva-reference-site #products.pc-catalog .pc-flip-badge.is-photo .pc-flip-inner { transform: rotateY(180deg); }
-.areva-reference-site #products.pc-catalog .pc-flip-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* Pin both faces to the button. WebKit can collapse a percentage-sized span inside it. */
+.areva-reference-site #products.pc-catalog .pc-flip-inner { display: block; position: absolute; inset: 0; pointer-events: none; }
+.areva-reference-site #products.pc-catalog .pc-flip-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; transform: perspective(1000px) rotateY(0); transition: transform .2s ease-out .2s, visibility 0s .2s; }
 .areva-reference-site #products.pc-catalog .pc-flip-front { padding: 18px; background: linear-gradient(135deg, #622388, #361052); color: #fff; box-shadow: inset 0 0 0 8px #ffffff0b; }
-.areva-reference-site #products.pc-catalog .pc-flip-photo { padding: 18px; background: #fff; transform: rotateY(180deg); }
+.areva-reference-site #products.pc-catalog .pc-flip-photo { padding: 18px; background: #fff; }
+/* Turn the outgoing face edge-on before revealing the other one. */
+.areva-reference-site #products.pc-catalog .pc-flip-photo, .areva-reference-site #products.pc-catalog .pc-flip-badge.is-photo .pc-flip-front {
+  visibility: hidden;
+  transform: perspective(1000px) rotateY(90deg);
+  transition: transform .2s ease-in, visibility 0s .2s;
+}
+.areva-reference-site #products.pc-catalog .pc-flip-photo { transform: perspective(1000px) rotateY(-90deg); }
+.areva-reference-site #products.pc-catalog .pc-flip-badge.is-photo .pc-flip-photo {
+  visibility: visible;
+  transform: perspective(1000px) rotateY(0);
+  transition: transform .2s ease-out .2s, visibility 0s .2s;
+}
 .areva-reference-site #products.pc-catalog .pc-flip-photo img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
 .areva-reference-site #products.pc-catalog .pc-badge-brand { display: block; color: #fff; font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: .08em; }
 .areva-reference-site #products.pc-catalog .pc-badge-brand > span { display: block; margin-top: 7px; color: #f0cf81; font-size: 10px; line-height: 1.3; letter-spacing: .3em; }
@@ -126,7 +138,7 @@
 @media (prefers-reduced-motion: reduce) {
   .areva-reference-site #products.pc-catalog .pc-category-card { transition: none; }
   .areva-reference-site #products.pc-catalog .pc-category-card:hover { transform: none; }
-  .areva-reference-site #products.pc-catalog .pc-flip-inner { transition: none; }
+  .areva-reference-site #products.pc-catalog .pc-flip-face { transition: none !important; }
 }
 
 /* Adapt this section to the viewport range declared below. */
