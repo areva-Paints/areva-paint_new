@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { useContentStatus, useSiteContent } from "../admin/ContentContext";
 import { ROOM_PRESETS } from "../data/paintsData";
-import { ShadeLibrary } from "./ShadeLibrary";
+import { VisualizerPicker } from "./VisualizerPicker";
 import type { ColorShade } from "../types";
 import {
   decodePhoto,
@@ -173,6 +173,29 @@ export const ColorVisualizer: React.FC<ColorVisualizerProps> = ({
         </div>
         <div className="colour-studio-grid">
           <div className="colour-room-panel">
+            <VisualizerPicker
+              shades={colours}
+              cards={content?.shadeCards || []}
+              selectedCode={selectedCode}
+              onSelect={(record) => {
+                painter.current?.applyShade(record);
+                onSelectColor(record.hex, record.name);
+              }}
+            >
+              {catalogueStatus.loading && (
+                <p className="ap-catalogue-status" role="status">
+                  Loading published colours…
+                </p>
+              )}
+              {catalogueStatus.error && (
+                <p className="ap-catalogue-status" role="status">
+                  {catalogueStatus.error}{" "}
+                  <button type="button" onClick={catalogueStatus.reload}>
+                    Retry
+                  </button>
+                </p>
+              )}
+            </VisualizerPicker>
             <div ref={viewportRef} className="ap-viewport">
               <div className="ap-photo-stage">
                 <canvas ref={canvasRef} aria-label="Photo paint preview" />
@@ -232,33 +255,6 @@ export const ColorVisualizer: React.FC<ColorVisualizerProps> = ({
                 />
               </div>
             </div>
-          </div>
-          <div className="colour-shade-panel">
-            {catalogueStatus.loading && (
-              <p className="ap-catalogue-status" role="status">
-                Loading published colours…
-              </p>
-            )}
-            {catalogueStatus.error && (
-              <p className="ap-catalogue-status" role="status">
-                {catalogueStatus.error}{" "}
-                <button type="button" onClick={catalogueStatus.reload}>
-                  Retry
-                </button>
-              </p>
-            )}
-            {content && (
-              <ShadeLibrary
-                shades={colours}
-                cards={content.shadeCards}
-                visualizer
-                selectedCode={selectedCode}
-                onSelectRecord={(record) => {
-                  painter.current?.applyShade(record);
-                  onSelectColor(record.hex, record.name);
-                }}
-              />
-            )}
           </div>
         </div>
       </div>

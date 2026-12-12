@@ -10,7 +10,6 @@
       pending = null,
       generation = 0,
       limit = 36,
-      picked = "",
       familySignature = "";
     const search = root.querySelector('[type="search"]'),
       families = root.querySelector(".shade-families"),
@@ -36,6 +35,11 @@
             "'": "&#39;",
           })[c],
       );
+    const dialog = root.closest("dialog.colour-shade-panel");
+    const bar = dialog.previousElementSibling;
+    const indicator = bar.querySelector(".ap-picker-current");
+    bar.querySelector(".ap-picker-open").onclick = () => dialog.showModal();
+    dialog.querySelector(".ap-picker-close").onclick = () => dialog.close();
     const status = node("p", "ap-catalogue-status");
     status.hidden = true;
     status.setAttribute("role", "status");
@@ -50,12 +54,14 @@
     }
     /* Rebuild family/cards/download views from explicit CMS metadata while preserving palette scroll. */
     function displaySelection() {
-      const selected = snapshot.colours.find((s) => s.code === (picked || selectedCode()));
+      const selected = snapshot.colours.find((s) => s.code === selectedCode());
       preview.hidden = !selected;
       preview.replaceChildren();
+      indicator.textContent = "Choose a shade to start painting";
       if (selected) {
         const chip = node("i");
         chip.style.backgroundColor = selected.hex;
+        indicator.replaceChildren(chip.cloneNode(), selected.name + " · " + (selected.printedCode || selected.code));
         preview.append(chip, selected.name + " · " + (selected.printedCode || selected.code) + " · " + selected.hex);
       }
       grid.querySelectorAll("[data-shade-code]").forEach((button) =>
@@ -153,9 +159,9 @@
           (s) => s.code === button.dataset.shadeCode,
         );
         if (record) {
-          picked = record.code;
+          dialog.close();
           onSelect(record);
-          displaySelection();
+          bar.scrollIntoView({ block: "start", behavior: "instant" });
         }
       } else if (button === more) {
         limit += 36;

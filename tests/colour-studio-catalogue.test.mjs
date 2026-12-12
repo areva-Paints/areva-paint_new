@@ -112,8 +112,10 @@ test("a published catalogue replaces the API and page records without default fa
     assert.ok(palette.includes('data-shade-code="SYNC01"'));
     assert.ok(palette.includes('data-shade-family-name="Blues"'));
     assert.ok(!palette.includes('data-shade-family="Oranges"'));
-    assert.ok(!palette.includes('class="colour-shade-panel" hidden'));
-    assert.ok(html.includes("/assets/shade-catalogue.js?v=2"));
+    assert.ok(html.includes('<dialog class="colour-shade-panel"'));
+    assert.ok(html.includes('class="ap-picker-open" aria-haspopup="dialog"'));
+    assert.ok(html.includes('aria-label="Close colour picker"'));
+    assert.ok(html.includes("/assets/shade-catalogue.js?v=3"));
     assert.ok(
       html.indexOf('class="colour-room-panel"') <
         html.indexOf('id="photoPaintViewport"'),

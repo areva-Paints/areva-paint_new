@@ -5,7 +5,8 @@
 import { getProductDisplayDetails, productWarrantyText } from '../data/productDetails';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ColourCollectionHeading, ShadeLibrary } from '../components/ShadeLibrary';
+import { VisualizerPicker } from "../components/VisualizerPicker";
+import { ColourCollectionHeading } from '../components/ShadeLibrary';
 import { renderProjectGallery } from "./project-gallery-page";
 import { CertificationsSection } from "../components/CertificationCards";
 import { ExploreAreva } from "../components/ExploreAreva";
@@ -114,20 +115,19 @@ export function legacyPage() {
   );
   html = html.replace("Tap ♡ to save a colour. Shade names and codes are samples.", "Tap ♡ beside a shade to save it to your palette.");
   html = html.replace('swatches: C.map(value=>({name:value[0],code:value[1],hex:value[2],family:value[3],tones:value[4]})),', () => `swatches: ${json(c.colours)},`);
-  html = html.replace('</head>', '<link rel="stylesheet" href="/assets/shade-library.css?v=3"></head>');
+  html = html.replace('</head>', '<link rel="stylesheet" href="/assets/shade-library.css?v=4"></head>');
   html = html.replace('<input id="q" type="search" placeholder="Search colour by name or code" aria-label="Search colours"><div class="sw" id="sw"></div>', '');
   html = html.replace(/(<section id="visualizer"[\s\S]*?)(<\/section>)/, (_match, body: string, end) => {
     const heading = '<div class="ap-title"><h2>Paint your home</h2><p>Select a wall. Make it white, paint it, or add a brush design.</p></div>';
-    const library = slots.add(renderToStaticMarkup(createElement(ShadeLibrary, { shades: c.colours, cards: c.shadeCards, legacy: true, visualizer: true })));
+    const picker = slots.add(renderToStaticMarkup(createElement(VisualizerPicker, { shades: c.colours, cards: c.shadeCards, legacy: true })));
     body = body.replace(/<h2>Try colours on a room<\/h2><p class="lead">[\s\S]*?<\/p>/, () => heading);
-    body = body.replace('<div class="two"><div>', '<div class="two colour-studio-grid"><div class="colour-room-panel">');
-    body = body.replace(/<div>\s*<p><b id="cn">[\s\S]*?Tap ♡ beside a shade to save it to your palette\.<\/p>/,
-      () => `<div class="colour-shade-panel">${library}`);
+    body = body.replace('<div class="two"><div>', () => `<div class="two colour-studio-grid"><div class="colour-room-panel">${picker}`);
+    body = body.replace(/<div>\s*<p><b id="cn">[\s\S]*?Tap ♡ beside a shade to save it to your palette\.<\/p><\/div>/, "");
     return body + end;
   });
   /* The legacy page uses the same saved catalogue, with live refresh that does
    * not rebuild the painter or discard a customer's uploaded photograph. */
-  html = html.replace('</head>', '<script src="/assets/shade-catalogue.js?v=2"></script></head>');
+  html = html.replace('</head>', '<script src="/assets/shade-catalogue.js?v=3"></script></head>');
   html = html.replace(/function drawSw\(\)\{[\s\S]*?\n\}/, 'function drawSw(){ shadeCatalogue.draw(); }');
   html = html.replace('if($("#q")) $("#q").oninput=drawSw;', () => `const shadeCatalogue=window.ArevaShadeCatalogue.mount({
     root:document.querySelector('[data-shade-library]'),

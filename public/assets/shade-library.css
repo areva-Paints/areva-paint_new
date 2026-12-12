@@ -289,8 +289,7 @@
 }
 #visualizer .colour-studio-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(324px, 35%, 432px);
-  gap: clamp(16px, 1.6vw, 24px);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
 .colour-room-panel,
@@ -509,60 +508,125 @@
   font: 600 13px/1.4 Arial, sans-serif;
   cursor: pointer;
 }
-@media (max-height: 630px) {
-  #visualizer .shade-controls { position: static; }
-}
 
-/* Keep room for the painting controls while scaling the uncropped photo.
-   On short screens the whole page can scroll past the preview. */
-@media (min-width: 901px) {
-  #visualizer {
-    --ap-available: max(500px, calc(100dvh - var(--ap-sticky-top) - 20px));
-    --ap-photo-height: min(68%, calc(var(--ap-available) - 168px));
-  }
-  #visualizer .ap-viewport {
-    aspect-ratio: 16 / 9;
-  }
-  #visualizer .ap-toolbar {
-    gap: 8px;
-    padding: 10px 14px;
-  }
-  #visualizer .ap-instruction {
-    min-height: 18px;
-  }
-  #visualizer .colour-shade-panel {
-    container-type: inline-size;
-    box-shadow: 0 6px 24px #35124f0a;
-  }
-  #visualizer .shade-families {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  #visualizer .shade-families button {
-    justify-content: flex-start;
-    text-align: left;
-    padding: 6px;
-    gap: 5px;
-    font-size: 11px;
-    line-height: 1.2;
-  }
-  #visualizer .shade-families i {
-    width: 11px;
-    height: 11px;
-  }
-  @container (max-width: 375px) {
-    #visualizer .shade-families button {
-      white-space: normal;
-      padding: 5px;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    #visualizer .colour-shade-panel .shade-swatch-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
+/* The photo gets its own row. Keep the controls in the page's scroll flow. */
+#visualizer .colour-room-panel {
+  position: static;
+  height: auto;
 }
-/* Let filters scroll away on shorter laptops so swatches remain accessible. */
-@media (min-width: 901px) and (max-height: 800px) {
-  #visualizer .shade-controls { position: static; }
+#visualizer .ap-control-stack {
+  flex: none;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+#visualizer .ap-viewport {
+  aspect-ratio: 16 / 9;
+  max-height: clamp(300px, 75dvh, 820px);
+}
+#visualizer .ap-toolbar {
+  gap: 8px;
+  padding: 10px 14px;
+}
+#visualizer .ap-instruction { min-height: 18px; }
+#visualizer .ap-picker-bar,
+#visualizer .ap-picker-heading,
+#visualizer .ap-picker-current,
+#visualizer .ap-picker-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#visualizer .ap-picker-bar {
+  scroll-margin-top: var(--ap-sticky-top);
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 0 0 12px;
+}
+#visualizer .ap-picker-open {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 24px;
+  background: #65288d;
+  color: white;
+  font: 600 14px/1.4 Arial, sans-serif;
+  cursor: pointer;
+}
+#visualizer .ap-picker-open:hover { background: #511873; }
+#visualizer .ap-picker-open i,
+#visualizer .ap-picker-current i {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #0002;
+}
+#visualizer .ap-picker-open i {
+  background: conic-gradient(#ff8da7, #ffd566, #6adcaa, #79baff, #c287ff, #ff8da7);
+  border: 2px solid white;
+}
+#visualizer .ap-picker-current {
+  font: 500 14px/1.4 Arial, sans-serif;
+  color: #554263;
+  overflow-wrap: anywhere;
+}
+#visualizer dialog.colour-shade-panel {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(520px, 94vw);
+  height: min(720px, 90dvh);
+  min-height: 0;
+  border-radius: 20px;
+  box-shadow: 0 18px 72px #24073b40;
+}
+#visualizer dialog.colour-shade-panel:not([open]) { display: none; }
+#visualizer dialog.colour-shade-panel::backdrop {
+  background: #21132f66;
+  backdrop-filter: blur(3px);
+}
+#visualizer .ap-picker-heading {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: white;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #ece4f3;
+}
+#visualizer .ap-picker-heading h3 {
+  margin: 0;
+  color: #35124f;
+  font: 600 22px/1.25 Georgia, serif;
+}
+#visualizer .ap-picker-close {
+  border: 0;
+  border-radius: 50%;
+  background: #f6f1fa;
+  color: #531977;
+  width: 36px;
+  height: 36px;
+  font: 24px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+#visualizer .colour-shade-panel .shade-palette-title { display: none; }
+#visualizer .shade-controls { position: static; }
+#visualizer .shade-families {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr));
+}
+#visualizer .shade-families button {
+  text-align: left;
+  white-space: normal;
+  font-size: 11px;
+  padding: 7px;
+}
+@media (min-width: 780px) {
+  #visualizer .ap-toolbar {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 20px;
+  }
+  #visualizer .ap-instruction { grid-column: 1 / -1; }
+  #visualizer .ap-wall-actions { max-width: 350px; }
 }
