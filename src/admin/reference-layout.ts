@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { DreamsHero } from "../components/DreamsHero";
 import { CategorySceneCard } from "../components/CategorySceneCard";
 import { CategoryLandingHero } from "../components/CategoryLandingHero";
+import { isWarrantyCard } from "./catalog-specifications";
 import type { SiteContent } from "./content-types";
 import { CATEGORIES } from "../data/paintsData";
 import { templateSlots } from "./template-slots";
@@ -133,7 +134,7 @@ export function referenceLayout(html: string, content: SiteContent) {
         `${opening.slice(0, -1)} data-ref-view="${id}">${id === "products" ? "<div data-ref-category-hero hidden></div>" : ""}<div class="ref-page-banner"><div class="wrap"><span class="ref-eyebrow">HOME / ${eyebrow.toUpperCase()}</span><h1>${title}${accent ? `<em>${accent}</em>` : ""}</h1><p>${copy}</p></div></div>`,
     );
   }
-  const productDocuments = { ...content, certifications: content.certifications.filter(item => item.type !== 'warranty') };
+  const productDocuments = { ...content, certifications: content.certifications.filter(item => !isWarrantyCard(item)) };
   const specs = content.products.map((p) => {
     const fields = getProductDisplayDetails(p);
     return `<dl class="ref-product-specs">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>` + renderToStaticMarkup(createElement(ProductDocumentDownloads, { content: productDocuments, productId: p.id }));
