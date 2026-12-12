@@ -17,6 +17,7 @@ import type { AdminSessionTiming } from "./session-policy";
 import { ProductWarrantyTermsFields } from "./ProductWarrantyTermsFields";
 import type { CertificationDocument } from "./content-types";
 import { ProductTechnicalFields } from "./ProductTechnicalFields";
+import { ProductSpecificationPdfField } from "./ProductSpecificationPdfField";
 import { ProductQrDialog } from "./ProductQrDialog";
 import { GalleryReviewsManager } from "./GalleryReviewsManager";
 import { UsersManager } from "./UsersManager";
@@ -1432,6 +1433,13 @@ export function AdminPage() {
                           (current) => ({ ...current, ...changes }) as Product,
                         )
                       }
+                    />
+                    <ProductSpecificationPdfField
+                      key={editor.id + "-spec-sheet"}
+                      url={(editor as Product).specSheetUrl || ""}
+                      productName={(editor as Product).name}
+                      onChange={(url) => patch("specSheetUrl", url)}
+                      onBusy={setUploading}
                     />
                     <ProductWarrantyTermsFields
                       key={
