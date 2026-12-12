@@ -10,6 +10,17 @@ import { defineConfig } from "vite";
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
+    // The server-rendered catalogue also uses the React catalogue's PDF dialog.
+    build: {
+      rolldownOptions: {
+        input: { index: "index.html", "specification-dialog": "src/specification-dialog.ts" },
+        output: {
+          entryFileNames: ({ name }) => name === "specification-dialog"
+            ? "assets/specification-dialog.js"
+            : "assets/[name]-[hash].js",
+        },
+      },
+    },
     resolve: {
       alias: {
         "@": fileURLToPath(new URL(".", import.meta.url)),

@@ -184,8 +184,12 @@ test("document cards validate, exclude hidden cards, preserve older clients and 
     assert.ok(!html.includes("<script>alert(1)</script>"));
     assert.match(html, /cd-product-documents/);
     assert.ok(html.includes(JSON.stringify([content.products[0].image, url]).slice(1)));
-    assert.ok(html.includes(`href="'+p[5]+'?view=inline"`));
-    assert.ok(html.includes(`data-p="'+i+'">View specifications &amp; photo`));
+    assert.ok(html.includes(`data-specification-pdf="'+p[5]+'"`));
+    assert.ok(!html.includes(`href="'+p[5]+'?view=inline"`));
+    assert.ok(html.includes(`data-p="'+i+'"'`));
+    assert.match(html, /aria-haspopup="dialog"[^\n]+>View specifications &amp; photo<\/button>/);
+    assert.match(html, /src="\/assets\/specification-dialog\.js"/);
+    assert.match(html, /id="refProductCancel">Cancel<\/button>/);
     assert.match(html, /Report download/);
     content = await save({
       ...content,

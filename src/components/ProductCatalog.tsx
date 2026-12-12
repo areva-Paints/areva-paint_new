@@ -13,6 +13,7 @@ import { ProductFlipBadge } from './ProductFlipBadge';
 import { CategorySceneCard } from './CategorySceneCard';
 import { CategoryLandingHero } from './CategoryLandingHero';
 import '../product-category.css';
+import '../specification-dialog';
 import '../../public/assets/category-scenes.css';
 import '../../public/assets/category-landings.css';
 
@@ -177,13 +178,16 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                   </dl>
                   {product.tintable && <p className="pc-selected-shade"><span style={{ backgroundColor: selectedColorHex }} aria-hidden="true" />Selected shade: {selectedColorName}</p>}
                   <div className="pc-product-actions">
-                    {pdf ? (
-                      <a className="pc-action pc-action-outline" href={pdf + '?view=inline'} target="_blank" rel="noopener noreferrer">
-                        <Info aria-hidden="true" />View specifications
-                      </a>
-                    ) : (
-                      <button className="pc-action pc-action-outline" type="button" onClick={() => onViewProductDetails(product)}><Info aria-hidden="true" />View specifications</button>
-                    )}
+                    <button
+                      className="pc-action pc-action-outline"
+                      type="button"
+                      aria-haspopup="dialog"
+                      data-specification-pdf={pdf ?? undefined}
+                      data-product-name={product.name}
+                      onClick={pdf ? undefined : () => onViewProductDetails(product)}
+                    >
+                      <Info aria-hidden="true" />View specifications
+                    </button>
                     {product.tintable && <button className="pc-action pc-action-outline" type="button" onClick={() => onOpenVisualizerWithProduct(product)}><Eye aria-hidden="true" />Try in visualizer</button>}
                     <button className="pc-action pc-action-gold" type="button" onClick={() => onRequestQuoteForProduct(product)}><MessageSquare aria-hidden="true" />Enquire</button>
                   </div>

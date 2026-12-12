@@ -31,7 +31,12 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onOpenVisualizer,
 }) => {
   const content = useSiteContent();
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  React.useEffect(() => {
+    if (product) dialog.current?.showModal();
+  }, [product]);
   if (!product) return null;
+  const close = () => dialog.current?.close();
   const pdf = catalogSpecificationUrl(product, content?.certifications ?? []);
 
   /* Print the displayed product summary using the current catalogue values. */
@@ -40,7 +45,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <dialog ref={dialog} onClose={onClose} aria-label={product.name}
+      className="product-detail-dialog m-auto w-full max-w-3xl rounded-3xl backdrop:bg-stone-950/60 backdrop:backdrop-blur-sm">
       <div className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header Bar */}
@@ -53,8 +59,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
             <h2 className="font-display text-xl font-bold text-stone-950">{product.name}</h2>
           </div>
+          <button type="button" onClick={close} className="ml-auto px-3 py-2 text-sm font-semibold text-stone-700">
+            Cancel
+          </button>
           <button
-            onClick={onClose}
+            onClick={close}
             className="p-2 text-stone-500 hover:text-stone-950 rounded-xl hover:bg-stone-200/60 transition-colors"
             aria-label="Close modal"
           >
@@ -239,6 +248,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
       </div>
-    </div>
+    </dialog>
   );
 };

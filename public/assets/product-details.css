@@ -106,3 +106,116 @@
     font-size: 23px;
   }
 }
+
+/* Keep the catalogue in place while a specification sheet or photo is open. */
+iframe[data-specifications-open] {
+  position: relative;
+  z-index: 50;
+}
+html:has(.spec-pdf[open], #dlg[open], .product-detail-dialog[open]) {
+  overflow: hidden;
+}
+dialog.spec-pdf {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(960px, 95vw);
+  height: 92vh;
+  height: 92dvh;
+  max-height: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background: #e9e7ed;
+  color: #292a2e;
+  box-shadow: 0 20px 64px #16092c55;
+  font: 600 14px/1.35 "DM Sans", system-ui, sans-serif;
+}
+.spec-pdf[open] {
+  display: flex;
+  flex-direction: column;
+}
+.spec-pdf::backdrop {
+  background: #171029ad;
+  backdrop-filter: blur(3px);
+}
+.spec-pdf-head,
+.spec-pdf-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  color: white;
+  background: #292a2e;
+}
+#spec-pdf-title {
+  flex: 1;
+  min-width: 0;
+}
+#spec-pdf-title span {
+  color: #f9ca59;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+#spec-pdf-title strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(16px, 3vw, 21px);
+}
+.spec-pdf button {
+  min-width: 40px;
+  min-height: 40px;
+  border: 1px solid #ffffff65;
+  border-radius: 24px;
+  cursor: pointer;
+  font: inherit;
+  background: transparent;
+  color: inherit;
+  padding: 0 14px;
+}
+.spec-pdf button[aria-label] {
+  font-size: 23px;
+  padding: 0;
+}
+.spec-pdf button:hover {
+  background: #ffffff20;
+}
+.spec-pdf-tools {
+  justify-content: space-between;
+  padding-block: 4px;
+  color: #361052;
+  background: white;
+}
+.spec-pdf-tools button {
+  border: 0;
+  vertical-align: middle;
+}
+.spec-pdf-tools button:hover {
+  background: #f3eff7;
+}
+.spec-pdf-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  margin: 10px;
+}
+@media (max-width: 600px) {
+  .spec-pdf-head, .spec-pdf-tools {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .spec-pdf-tools {
+    font-size: 13px;
+  }
+  .spec-pdf button {
+    padding-inline: 8px;
+  }
+  .spec-pdf-body {
+    margin: 5px;
+  }
+}

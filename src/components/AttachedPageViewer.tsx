@@ -31,6 +31,18 @@ export const AttachedPageViewer: React.FC<AttachedPageViewerProps> = ({
 
   const attachedUrl = contentUrl('/assets/aistudio/areva-paints_a2364c60.html');
 
+  useEffect(() => {
+    const setSpecificationLayer = (event: MessageEvent) => {
+      const frame = iframeRef.current;
+      if (!frame || event.source !== frame.contentWindow || event.origin !== new URL(attachedUrl).origin) return;
+      if (event.data?.type === 'areva:specifications') {
+        frame.toggleAttribute('data-specifications-open', event.data.open === true);
+      }
+    };
+    window.addEventListener('message', setSpecificationLayer);
+    return () => window.removeEventListener('message', setSpecificationLayer);
+  }, [attachedUrl]);
+
   /* Reload the embedded public layout after a user-requested refresh. */
   const handleRefresh = () => {
     setRefreshKey((prev) => prev + 1);
@@ -44,6 +56,7 @@ export const AttachedPageViewer: React.FC<AttachedPageViewerProps> = ({
         key={refreshKey}
         ref={iframeRef}
         src={attachedUrl}
+        onLoad={(event) => event.currentTarget.removeAttribute('data-specifications-open')}
         title="Attached Areva Paints HTML Page"
         className="w-full h-full border-0 flex-1"
         allow="camera; microphone; accelerometer; gyroscope; fullscreen"

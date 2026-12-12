@@ -167,7 +167,7 @@ export function referenceLayout(html: string, content: SiteContent) {
   $("#listTitle").textContent=sel.c===null?"All products":"Our "+cats[sel.c][0];
   $("#showAll").hidden=sel.c===null;
   $("#showAll").textContent="All product types";
-  $("#grid").innerHTML=list.map(([p,i])=>{const c=cats[p[1]];return '<article class="card ref-category-product"><div class="product-copy">'+(REFERENCE_PRODUCT_HEADER_HTML[i]||'')+'<p>'+p[2]+'</p>'+(REFERENCE_PRODUCT_SPEC_HTML[i]||'')+(p[5]?'<a class="btn btn-line" target="_blank" rel="noopener noreferrer" href="'+p[5]+'?view=inline">View specifications &amp; photo</a>':'<button class="btn btn-line" data-p="'+i+'">View specifications &amp; photo</button>')+'</div><div class="ref-badge-panel"><button type="button" class="ref-product-badge ref-flip-badge" data-product-flip data-product-name="'+p[0]+'" aria-label="Show product photo for '+p[0]+'" aria-pressed="false"'+(p[4]?'':' disabled')+'><span class="ref-flip-inner" aria-hidden="true"><span class="ref-flip-face ref-flip-front"><span class="ref-badge-brand">AREVA<small>PAINTS</small></span><strong>'+p[0].replace(/^Areva\\s+/i,'')+'</strong></span>'+(p[4]?'<span class="ref-flip-face ref-flip-back"><img class="ref-flip-photo" src="'+p[4]+'" alt="" loading="lazy" decoding="async"></span>':'')+'</span></button></div></article>'}).join("")||'<div class="ref-catalog-empty"><h3>New products are on the way</h3><p>Contact our team for guidance on this product category.</p><a class="btn btn-main" href="#contact">Enquire now</a></div>';
+  $("#grid").innerHTML=list.map(([p,i])=>{const c=cats[p[1]];return '<article class="card ref-category-product"><div class="product-copy">'+(REFERENCE_PRODUCT_HEADER_HTML[i]||'')+'<p>'+p[2]+'</p>'+(REFERENCE_PRODUCT_SPEC_HTML[i]||'')+'<button type="button" class="btn btn-line" aria-haspopup="dialog" '+(p[5]?'data-specification-pdf="'+p[5]+'" data-product-name="'+p[0]+'"':'data-p="'+i+'"')+'>View specifications &amp; photo</button></div><div class="ref-badge-panel"><button type="button" class="ref-product-badge ref-flip-badge" data-product-flip data-product-name="'+p[0]+'" aria-label="Show product photo for '+p[0]+'" aria-pressed="false"'+(p[4]?'':' disabled')+'><span class="ref-flip-inner" aria-hidden="true"><span class="ref-flip-face ref-flip-front"><span class="ref-badge-brand">AREVA<small>PAINTS</small></span><strong>'+p[0].replace(/^Areva\\s+/i,'')+'</strong></span>'+(p[4]?'<span class="ref-flip-face ref-flip-back"><img class="ref-flip-photo" src="'+p[4]+'" alt="" loading="lazy" decoding="async"></span>':'')+'</span></button></div></article>'}).join("")||'<div class="ref-catalog-empty"><h3>New products are on the way</h3><p>Contact our team for guidance on this product category.</p><a class="btn btn-main" href="#contact">Enquire now</a></div>';
 }`,
   );
   const categoryData = inlineJson(
@@ -202,6 +202,14 @@ function pick(i, scroll){if(window.arevaOpenCategory){window.arevaOpenCategory(i
   const photo=document.getElementById("refProductPhoto"),decode=v=>{const field=document.createElement("textarea");field.innerHTML=v;return field.value;};
   photo.hidden=!p[4];if(p[4]){photo.src=decode(p[4]);photo.alt=decode(p[0]);}`,
   );
+  html = html.replace(
+    '<button class="btn btn-main" id="dEnq">',
+    '<button type="button" class="btn btn-line" id="refProductCancel">Cancel</button>$&',
+  );
+  html = html.replace(
+    '$("#x").onclick = ()=>dlg.close();',
+    '$("#refProductCancel").onclick = $("#x").onclick = ()=>dlg.close();',
+  );
   // Show the containing view before the established actions scroll to their targets.
   html = html.replace(
     /\$\("#([^"\n]+)"\)\.scrollIntoView\((\{[^}]*\})\)/g,
@@ -213,9 +221,13 @@ function pick(i, scroll){if(window.arevaOpenCategory){window.arevaOpenCategory(i
   );
   /* Add content after prototype script rewrites so document text cannot match a code anchor. */
   html = html.replace("</main>", () => renderToStaticMarkup(createElement(TermsAndConditions, { content })) + "</main>");
+  const specificationsScript = process.env.NODE_ENV === "production"
+    ? "/assets/specification-dialog.js"
+    : "/src/specification-dialog.ts";
   html = html.replace(
     "</body>",
-    '<script src="/assets/reference-layout.js" defer></script><script type="module" src="/assets/terms-conditions.js"></script></body>',
+    '<script src="/assets/reference-layout.js" defer></script><script type="module" src="/assets/terms-conditions.js"></script>' +
+      `<script type="module" src="${specificationsScript}"></script></body>`,
   );
   return slots.restore(html);
 }
