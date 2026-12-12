@@ -414,6 +414,17 @@ function validate(c: SiteContent) {
     )
       throw new ValidationError("Invalid coverage unit or calculation basis.");
     if (
+      p.specSheetUrl !== undefined &&
+      p.specSheetUrl !== "" &&
+      (!/^\\/uploads\\/[a-f0-9-]+\\.pdf$/.test(p.specSheetUrl) ||
+        !fs.existsSync(
+          path.join(dataDir, "uploads", path.basename(p.specSheetUrl)),
+        ))
+    )
+      throw new ValidationError(
+        "Product specification PDFs must be uploaded through the admin PDF uploader.",
+      );
+    if (
       !record(p.specs) ||
       ![
         "dryingTime",
