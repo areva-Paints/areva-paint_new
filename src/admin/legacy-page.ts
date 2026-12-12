@@ -2,6 +2,7 @@
  * Adapt the preserved HTML prototype to current CMS data and shared React-rendered fragments.
  * Escape inserted values and retain exact script anchors used by the reference layout.
  */
+import { CATEGORIES } from "../data/paintsData";
 import { getProductDisplayDetails, productWarrantyText } from '../data/productDetails';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -40,16 +41,7 @@ export function legacyPage() {
   html = html.replace("<!-- PROJECT_GALLERY -->", () =>
     slots.add(renderProjectGallery(c.galleryProjects, c.galleryAds, c.galleryReviews)),
   );
-  const cats = [
-    "interior",
-    "exterior",
-    "waterproofing",
-    "tile-adhesives",
-    "sealants",
-    "putty-primers",
-    "textures",
-    "chemicals",
-  ];
+  const cats = CATEGORIES.map((category) => category.id);
   const productData = c.products.map((p) => [
     esc(p.name),
     cats.indexOf(p.categoryId),
@@ -68,6 +60,7 @@ export function legacyPage() {
         waterproofing: "Waterproofing",
         "putty-primers": "Primer & putty",
         "tile-adhesives": "Tile",
+        "special-products": "Special Products",
       }[p.categoryId] || "Interior",
       p.coverageSqFtPerLiter,
       0,

@@ -50,6 +50,17 @@
   outline: 3px solid #bd8b25;
   outline-offset: 2px;
 }
+/* Keep all nine category links in view on desktop. */
+@media (min-width: 1001px) {
+  .category-range-tabs {
+    flex-wrap: wrap;
+    gap: clamp(5px, 0.48vw, 9px);
+  }
+  .category-range-nav .category-range-link {
+    padding-inline: clamp(7px, 0.68vw, 13px);
+    font-size: clamp(12px, 0.88vw, 16px);
+  }
+}
 /* Adapt this section to the viewport range declared below. */
 @media (max-width: 1000px) {
   .category-range-nav {

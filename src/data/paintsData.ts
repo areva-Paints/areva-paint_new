@@ -62,6 +62,13 @@ export const CATEGORIES: Category[] = [
     description: 'Fast-curing road repair mortars, bonding agents and crystalline admixtures.',
     accentColor: '#1b6fd1',
   },
+  {
+    id: 'special-products',
+    name: 'Special Products',
+    icon: '⭐',
+    description: 'Explore specialist coatings and finishes for projects with specific surface requirements.',
+    accentColor: '#784297',
+  },
 ];
 
 export const PRODUCTS: Product[] = [

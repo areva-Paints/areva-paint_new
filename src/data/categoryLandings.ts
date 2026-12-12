@@ -108,4 +108,16 @@ export const CATEGORY_LANDINGS: Record<
       { icon: "building", label: "Specialist construction" },
     ],
   },
+  "special-products": {
+    title: "Special",
+    accent: "Products",
+    tone: "#432057",
+    image: "/assets/images/areva-dreams-hero.webp",
+    features: [
+      { icon: "wall", label: "Suitable surfaces" },
+      { icon: "roller", label: "Application methods" },
+      { icon: "finish", label: "Finish options" },
+      { icon: "layers", label: "Coating systems" },
+    ],
+  },
 };

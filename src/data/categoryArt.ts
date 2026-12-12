@@ -55,4 +55,10 @@ export const CATEGORY_ART: Record<
     paper: "#fff9e8",
     tint: "#eed68f",
   },
+  "special-products": {
+    image: "/assets/images/more/services.webp",
+    ink: "#552763",
+    paper: "#fff8f3",
+    tint: "#f1ddeb",
+  },
 };
