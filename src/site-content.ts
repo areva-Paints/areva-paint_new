@@ -36,7 +36,11 @@ export function resolveContentImages(content: SiteContent): SiteContent {
         image: resolve(photo.image),
       })),
     })),
-    products: content.products.map((p) => ({ ...p, image: resolve(p.image) })),
+    products: content.products.map((p) => ({
+      ...p,
+      image: resolve(p.image),
+      specSheetUrl: p.specSheetUrl && resolve(p.specSheetUrl),
+    })),
     landingImages: content.landingImages.map((p) => ({
       ...p,
       image: resolve(p.image),

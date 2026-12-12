@@ -2,6 +2,7 @@
  * Display shared product specifications and provide a printable product summary.
  * Uploaded technical documents are managed separately through the CMS.
  */
+import { catalogSpecificationUrl } from '../admin/catalog-specifications';
 import { productCoverageText, productPacking } from '../data/productDetails';
 import { ProductWarrantyBadge } from './ProductSummaryHeading';
 import { ProductDocumentDownloads } from './CertificationCards';
@@ -31,6 +32,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 }) => {
   const content = useSiteContent();
   if (!product) return null;
+  const pdf = catalogSpecificationUrl(product, content?.certifications ?? []);
 
   /* Print the displayed product summary using the current catalogue values. */
   const handlePrintTDS = () => {
@@ -173,7 +175,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
           </div>
 
-          {product.specSheetUrl && (
+          {pdf && (
             <section className="space-y-3 pt-4 border-t border-stone-200" aria-label="Product specification PDF">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-display text-sm font-bold text-stone-900 flex items-center gap-2">
@@ -181,7 +183,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   Product technical data sheet
                 </h3>
                 <a
-                  href={product.specSheetUrl + "?view=inline"}
+                  href={pdf + "?view=inline"}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-semibold text-amber-800 underline"
@@ -190,14 +192,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </a>
               </div>
               <iframe
-                src={product.specSheetUrl + "?view=inline"}
+                src={pdf + "?view=inline"}
                 title={product.name + " product specification PDF"}
                 className="w-full h-[min(70vh,720px)] rounded-xl border border-stone-200 bg-stone-100"
                 loading="lazy"
               />
             </section>
           )}
-          <ProductDocumentDownloads content={content} productId={product.id} />
+          <ProductDocumentDownloads content={content} productId={product.id} excludeWarranty />
           {/* Inquiry & Action Module (No Cart) */}
           <div className="bg-stone-50 p-5 rounded-2xl border border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>

@@ -3,6 +3,7 @@
  * File URLs are public catalogue documents, never private warranty receipts.
  */
 import React from "react";
+import { isWarrantyCard } from "../admin/catalog-specifications";
 import { CATEGORIES } from "../data/paintsData";
 import { documentAppliesToProduct } from "../data/warrantyTerms";
 import {
@@ -140,13 +141,16 @@ export function CertificationsSection({
 export function ProductDocumentDownloads({
   content,
   productId,
+  excludeWarranty = false,
 }: {
   content: Content | null;
   productId: string;
+  excludeWarranty?: boolean;
 }) {
   const items = (content?.certifications ?? []).filter(
     (item) =>
       item.published &&
+      (!excludeWarranty || !isWarrantyCard(item)) &&
       !!content?.products.some(
         (product) =>
           product.id === productId && documentAppliesToProduct(item, product),

@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ProductDocumentDownloads } from "../src/components/CertificationCards.tsx";
 import {
   catalogSpecificationUrl,
   isWarrantyCard,
@@ -13,8 +16,8 @@ const literature = {
   productIds: [],
   categoryIds: ["interior"],
   attachments: [
-    { label: "Warranty terms", url: "/uploads/terms.pdf" },
-    { label: "Areva_ROF_LEXA_Product_Literature(1)", url: "/uploads/category.pdf" },
+    { id: "terms-file", label: "Warranty terms", url: "/uploads/terms.pdf" },
+    { id: "literature-file", label: "Areva_ROF_LEXA_Product_Literature(1)", url: "/uploads/category.pdf" },
   ],
 };
 
@@ -50,4 +53,27 @@ test("preserve the photo dialog for general terms, hidden or unrelated files", (
     { ...literature, categoryIds: [] },
   ];
   assert.equal(catalogSpecificationUrl(product, cards), null);
+});
+
+test("the specifications view hides the warranty heading and link but keeps linked reports", () => {
+  const report = {
+    ...literature,
+    id: "report",
+    type: "test_report",
+    title: "Washability report",
+    attachments: [{ id: "report-pdf", label: "Test report", url: "/uploads/report.pdf" }],
+  };
+  const content = {
+    products: [product],
+    certifications: [{ ...literature, id: "terms" }, report],
+  };
+  const render = (excludeWarranty) => renderToStaticMarkup(
+    createElement(ProductDocumentDownloads, { content, productId: product.id, excludeWarranty }),
+  );
+  const html = render(true);
+  assert.doesNotMatch(html, /Warranty terms|Product_Literature|category\.pdf/);
+  assert.match(html, /Washability report/);
+  assert.match(render(false), /Warranty terms and conditions/);
+  content.certifications.pop();
+  assert.equal(render(true), "");
 });

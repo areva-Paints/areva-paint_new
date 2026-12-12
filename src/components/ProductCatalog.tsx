@@ -1,6 +1,7 @@
 /*
  * Coordinate category browsing and catalogue filtering with the current URL and CMS products.
  */
+import { catalogSpecificationUrl } from '../admin/catalog-specifications';
 import { getProductDisplayDetails } from '../data/productDetails';
 import { ProductSummaryHeading } from './ProductSummaryHeading';
 import { useSiteContent } from '../admin/ContentContext';
@@ -31,7 +32,8 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
   onOpenVisualizerWithProduct,
   onRequestQuoteForProduct,
 }) => {
-  const products = useSiteContent()?.products || DEFAULT_PRODUCTS;
+  const content = useSiteContent();
+  const products = content?.products || DEFAULT_PRODUCTS;
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'featured' | 'coverage' | 'name'>('featured');
@@ -164,6 +166,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
         <div className="pc-product-list">
           {filteredProducts.map((product) => {
             const specifications = getProductDisplayDetails(product);
+            const pdf = catalogSpecificationUrl(product, content?.certifications ?? []);
             return (
               <article className="pc-product-row" key={product.id}>
                 <div className="pc-details">
@@ -174,7 +177,13 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                   </dl>
                   {product.tintable && <p className="pc-selected-shade"><span style={{ backgroundColor: selectedColorHex }} aria-hidden="true" />Selected shade: {selectedColorName}</p>}
                   <div className="pc-product-actions">
-                    <button className="pc-action pc-action-outline" type="button" onClick={() => onViewProductDetails(product)}><Info aria-hidden="true" />View specifications</button>
+                    {pdf ? (
+                      <a className="pc-action pc-action-outline" href={pdf + '?view=inline'} target="_blank" rel="noopener noreferrer">
+                        <Info aria-hidden="true" />View specifications
+                      </a>
+                    ) : (
+                      <button className="pc-action pc-action-outline" type="button" onClick={() => onViewProductDetails(product)}><Info aria-hidden="true" />View specifications</button>
+                    )}
                     {product.tintable && <button className="pc-action pc-action-outline" type="button" onClick={() => onOpenVisualizerWithProduct(product)}><Eye aria-hidden="true" />Try in visualizer</button>}
                     <button className="pc-action pc-action-gold" type="button" onClick={() => onRequestQuoteForProduct(product)}><MessageSquare aria-hidden="true" />Enquire</button>
                   </div>
