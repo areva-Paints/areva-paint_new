@@ -1,7 +1,13 @@
+/*
+ * Use the same media detection for previews and checks before publishing gallery edits.
+ */
 import React from "react";
 import { galleryVideo } from "../data/galleryMedia";
 import { ImagePreview, checkImage } from "./ImagePreview";
 
+/*
+ * Choose the preview element by media type so videos never enter the image loader.
+ */
 export function GalleryPreview({src, alt}: {src: string; alt: string}) {
   return galleryVideo(src)
     ? <video src={src} controls playsInline preload="metadata" aria-label={alt}
@@ -9,6 +15,9 @@ export function GalleryPreview({src, alt}: {src: string; alt: string}) {
     : <ImagePreview src={src} alt={alt} />;
 }
 
+/*
+ * Wait for video metadata or a successful image load before accepting the preview.
+ */
 export function checkMedia(src: string) {
   if (!galleryVideo(src)) return checkImage(src);
   return new Promise<void>((resolve, reject) => {

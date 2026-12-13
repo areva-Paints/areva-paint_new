@@ -1,3 +1,7 @@
+/*
+ * Keep private contact information, long comments and attachment previews within the
+ * moderation panel.
+ */
 .review-queue {
   overflow-wrap: anywhere;
 }

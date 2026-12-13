@@ -1,5 +1,7 @@
-// Both catalogues replace their product cards when the category changes.
-// Delegate only the PDF buttons. The original photo dialog handles other products.
+/*
+ * Both catalogues replace their product cards when the category changes. Delegate only
+ * the PDF buttons. The original photo dialog handles other products.
+ */
 if (typeof document !== "undefined") {
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
@@ -10,13 +12,18 @@ if (typeof document !== "undefined") {
   });
 }
 
-// On the embedded site, let the host keep its floating controls behind the PDF.
+/*
+ * On the embedded site, let the host keep its floating controls behind the PDF.
+ */
 function notifyHost(open: boolean) {
   if (window.parent !== window && document.referrer) {
     window.parent.postMessage({ type: "areva:specifications", open }, new URL(document.referrer).origin);
   }
 }
 
+/*
+ * Keep the user on the product page and release the viewer when the dialog closes.
+ */
 async function openSpecifications(button: HTMLButtonElement, url: string) {
   const dialog = document.createElement("dialog");
   dialog.className = "spec-pdf";

@@ -1,14 +1,22 @@
+/*
+ * Resolve specification PDFs for both catalogues while preserving the photo fallback for
+ * products without literature.
+ */
 import type { Product } from "../types";
 import type { CertificationDocument } from "./content-types";
 
-// Older cards can carry the warranty heading under another document type.
+/*
+ * Older cards can carry the warranty heading under another document type.
+ */
 export function isWarrantyCard(card: CertificationDocument): boolean {
   return card.type === "warranty" ||
     /^warranty terms and conditions\b/i.test(card.title.trim());
 }
 
-// Before the Specifications field existed, some product literature was
-// attached to warranty cards. Never substitute general warranty terms.
+/*
+ * Before the Specifications field existed, some product literature was attached to
+ * warranty cards. Never substitute general warranty terms.
+ */
 export function catalogSpecificationUrl(
   product: Product,
   cards: CertificationDocument[],

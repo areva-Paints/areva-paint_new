@@ -1,6 +1,13 @@
+/*
+ * Display the public review projection only. A missing name or comment can reflect a
+ * privacy choice.
+ */
 import React from "react";
 import type { PublicReview } from "../reviews/types";
 
+/*
+ * Render approved ratings and attachments even when the optional text fields are absent.
+ */
 export function GalleryReviews({
   reviews,
   formUrl = "/review",

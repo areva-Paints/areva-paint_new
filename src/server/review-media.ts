@@ -1,7 +1,13 @@
+/*
+ * Validate customer attachments separately from public CMS uploads. Only sanitized output
+ * receives private storage keys.
+ */
 import crypto from "node:crypto";
 import { maxBytes, maxFiles, reviewTypes } from "../reviews/types";
 
-// Create fresh media without the customer's filename, EXIF/GPS or container tags.
+/*
+ * Create fresh media without the customer's filename, EXIF/GPS or container tags.
+ */
 async function sanitize(bytes: Buffer, mime: string) {
   if (mime.startsWith("image/")) {
     const { default: sharp } = await import("sharp");
@@ -54,6 +60,9 @@ async function sanitize(bytes: Buffer, mime: string) {
   }
 }
 
+/*
+ * Enforce the attachment count and combined byte limit before accepting review media.
+ */
 export async function reviewFiles(files: unknown) {
   if (!Array.isArray(files) || files.length > maxFiles) throw Error();
   const result: { file: string; bytes: Buffer }[] = [];

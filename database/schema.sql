@@ -1,7 +1,7 @@
 -- Proposed PostgreSQL 16+ schema for Areva Paints.
 -- Review-only: the application uses private JSON files, not a PostgreSQL adapter.
 -- Apply ONCE to a new, empty database. This file does not migrate existing data.
--- Base review: GitHub main 7d0656e (2026-11-11); shade metadata and Gallery reviews added 2026-11-13.
+-- Fresh install equivalent to migrations 001–016. See docs/database-layout.md.
 BEGIN;
 
 /* Stable catalogue groups used by products and category navigation. */
@@ -14,7 +14,7 @@ CREATE TABLE categories (
   position integer NOT NULL DEFAULT 0 CHECK (position >= 0)
 );
 
-/* Product identity, calculation metadata and curated technical/warranty display values. */
+/* Product identity, length × width calculation settings and optional uploaded specification PDF. */
 CREATE TABLE products (
   id varchar(100) PRIMARY KEY,
   category_id varchar(100) NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
@@ -43,6 +43,7 @@ CREATE TABLE products (
   warranty_label varchar(100) NOT NULL DEFAULT '',
   surface_preparation text NOT NULL DEFAULT '',
   application_method text NOT NULL DEFAULT '',
+  spec_sheet_url text CHECK (spec_sheet_url ~ '^/uploads/[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}\.pdf$'),
   position integer NOT NULL DEFAULT 0 CHECK (position >= 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -100,14 +101,18 @@ CREATE TABLE landing_images (
   position integer NOT NULL DEFAULT 0 CHECK (position >= 0)
 );
 
-/* Shade definitions with supported family/tone metadata and case-insensitive codes. */
+/* Shade codes are unique selection keys. Printed codes may repeat. Only published shades are visible. */
 CREATE TABLE colours (
   code varchar(40) PRIMARY KEY CHECK (btrim(code) <> ''),
+  printed_code varchar(40) CHECK (btrim(printed_code) <> ''),
+  published boolean NOT NULL DEFAULT true,
   name varchar(150) NOT NULL CHECK (btrim(name) <> ''),
   hex varchar(7) NOT NULL CHECK (hex ~ '^#[0-9A-Fa-f]{6}$'),
   family varchar(30) NOT NULL CHECK (family IN (
     'Oranges', 'Yellows', 'Greens', 'Blues', 'Violets', 'Earth Tones',
     'Classic Neutrals', 'Dark Accents', 'Whispering Whites', 'Reds & Pinks',
+    'Fresh Greens', 'Calm Blues', 'Soft Pastels', 'Royal Purples', 'Terracotta',
+    'Modern Greys', 'Sunny Yellows', 'Ocean Teals',
     'Warm Neutrals', 'Earthy & Clay', 'Coastal & Blues',
     'Lush Greens', 'Vibrant Accents', 'Urban Greys'
   )),
@@ -131,7 +136,10 @@ CREATE TABLE shade_cards (
   id varchar(100) PRIMARY KEY,
   title varchar(150) NOT NULL CHECK (btrim(title) <> ''),
   pdf_url text NOT NULL CHECK (btrim(pdf_url) <> ''),
-  family varchar(30) NOT NULL DEFAULT 'All Shades' CHECK (family IN ('All Shades', 'Oranges', 'Yellows', 'Greens', 'Blues', 'Violets', 'Earth Tones',
+  family varchar(30) NOT NULL DEFAULT 'All Shades' CHECK (family IN ('All Shades', 'Warm Neutrals',
+    'Fresh Greens', 'Calm Blues', 'Soft Pastels', 'Royal Purples', 'Terracotta',
+    'Modern Greys', 'Sunny Yellows', 'Ocean Teals',
+    'Oranges', 'Yellows', 'Greens', 'Blues', 'Violets', 'Earth Tones',
     'Classic Neutrals', 'Dark Accents', 'Whispering Whites', 'Reds & Pinks')),
   tones text[] NOT NULL DEFAULT '{}' CHECK (tones <@ ARRAY['Cool', 'Dark', 'Light', 'Pastel', 'Vibrant', 'Warm']::text[] AND cardinality(tones) <= 6 AND array_position(tones, NULL) IS NULL),
   position integer NOT NULL DEFAULT 0 CHECK (position >= 0)
@@ -151,7 +159,7 @@ CREATE TABLE gallery_projects (
 CREATE INDEX gallery_projects_latest_idx ON gallery_projects(updated_at DESC, position DESC);
 CREATE INDEX gallery_projects_category_latest_idx ON gallery_projects(category, updated_at DESC, position DESC);
 
-/* Ordered album photos owned by a project. */
+/* Ordered project photos or videos. image_url also accepts MP4 and WebM paths. */
 CREATE TABLE gallery_photos (
   id varchar(100) NOT NULL,
   project_id varchar(100) NOT NULL REFERENCES gallery_projects(id) ON DELETE CASCADE,
@@ -162,7 +170,7 @@ CREATE TABLE gallery_photos (
   UNIQUE (project_id, position)
 );
 
-/* Digital/social campaign cards with optional images and HTTPS destinations. */
+/* Digital/social campaign cards with optional image or video paths and HTTPS destinations. */
 CREATE TABLE gallery_ads (
   id varchar(100) PRIMARY KEY,
   title varchar(150) NOT NULL CHECK (btrim(title) <> ''),
@@ -178,7 +186,7 @@ CREATE TABLE gallery_ads (
 );
 CREATE INDEX gallery_ads_latest_idx ON gallery_ads(channel, updated_at DESC, position DESC);
 
-/* Curated customer-review text and optional portraits. */
+/* Legacy admin testimonials retained privately. Never infer approval or consent from these rows. */
 CREATE TABLE gallery_reviews (
   id varchar(100) PRIMARY KEY CHECK (btrim(id) <> ''),
   name varchar(150) NOT NULL CHECK (btrim(name) <> ''),
@@ -191,6 +199,42 @@ CREATE TABLE gallery_reviews (
 );
 CREATE INDEX gallery_reviews_latest_idx ON gallery_reviews(updated_at DESC, position DESC);
 
+/* Private customer submissions. Keep product snapshots after catalogue edits.
+ * Approval releases the rating and media. Name and comment permissions are independent.
+ * No public response should include contact, place or product fields.
+ */
+CREATE TABLE customer_reviews (
+  id uuid PRIMARY KEY,
+  product_id varchar(100) NOT NULL CHECK (btrim(product_id) <> ''),
+  product_name varchar(150) NOT NULL CHECK (btrim(product_name) <> ''),
+  name varchar(100) NOT NULL CHECK (btrim(name) <> ''),
+  phone varchar(10) NOT NULL CHECK (phone ~ '^[6-9][0-9]{9}$'),
+  email varchar(254) NOT NULL CHECK (email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'),
+  place varchar(120) NOT NULL CHECK (btrim(place) <> ''),
+  message varchar(1500) NOT NULL DEFAULT '',
+  rating smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  name_consent boolean NOT NULL DEFAULT false,
+  comment_consent boolean NOT NULL DEFAULT false,
+  status varchar(8) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  submitted_at timestamptz NOT NULL DEFAULT now(),
+  decided_at timestamptz,
+  CHECK ((status = 'pending') = (decided_at IS NULL)),
+  CHECK (decided_at >= submitted_at)
+);
+CREATE INDEX customer_reviews_queue_idx ON customer_reviews(status, submitted_at DESC);
+
+/* Up to four ordered, private attachments per submission. Store sanitized keys only.
+ * The service checks parent approval on every public read and enforces the 20 MiB input limit.
+ */
+CREATE TABLE customer_review_media (
+  review_id uuid NOT NULL REFERENCES customer_reviews(id) ON DELETE CASCADE,
+  position smallint NOT NULL CHECK (position BETWEEN 0 AND 3),
+  file_key varchar(41) NOT NULL UNIQUE CHECK (
+    file_key ~ '^[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}\.(webp|mp4|webm)$'
+  ),
+  PRIMARY KEY (review_id, position)
+);
+
 -- Public document cards are curated through the backend. Files remain in uploads.
 /* Document cards with publication state, issuer, reference and validity dates. */
 CREATE TABLE certifications (
@@ -198,8 +242,8 @@ CREATE TABLE certifications (
   title varchar(150) NOT NULL CHECK (btrim(title) <> ''),
   description varchar(2000) NOT NULL CHECK (btrim(description) <> ''),
   category_ids varchar(100)[] NOT NULL DEFAULT '{}' CHECK (
-    cardinality(category_ids) <= 8 AND array_position(category_ids, NULL) IS NULL AND
-    category_ids <@ ARRAY['interior','exterior','waterproofing','tile-adhesives','sealants','putty-primers','textures','chemicals']::varchar(100)[]
+    cardinality(category_ids) <= 9 AND array_position(category_ids, NULL) IS NULL AND
+    category_ids <@ ARRAY['interior','exterior','waterproofing','tile-adhesives','sealants','putty-primers','textures','chemicals','special-products']::varchar(100)[]
   ),
   document_type varchar(20) NOT NULL CHECK (document_type IN ('certification', 'test_report', 'tds', 'sds', 'warranty', 'other')),
   label varchar(80) NOT NULL DEFAULT '',
@@ -513,6 +557,34 @@ BEGIN
 END;
 $$;
 
+/* Table descriptions are visible in PostgreSQL and Supabase schema inspectors. */
+COMMENT ON TABLE categories IS 'Stable catalogue groups used by products and category navigation.';
+COMMENT ON TABLE products IS 'Product identity, length × width calculation settings and optional uploaded specification PDF.';
+COMMENT ON TABLE product_pack_sizes IS 'Ordered numeric packs used by quantity calculations, separate from display packing text.';
+COMMENT ON TABLE product_surfaces IS 'Ordered recommended surfaces for each product.';
+COMMENT ON TABLE dealers IS 'Public dealer contact snapshots with format and digit-count validation.';
+COMMENT ON TABLE dealer_badges IS 'Ordered dealer labels shown beside public contact details.';
+COMMENT ON TABLE landing_images IS 'Ordered CMS campaign images and optional captions.';
+COMMENT ON TABLE colours IS 'Shade codes are unique selection keys. Printed codes may repeat. Only published shades are visible.';
+COMMENT ON TABLE colour_pairings IS 'Ordered complementary HEX values; these are not colour-code foreign keys.';
+COMMENT ON TABLE shade_cards IS 'Public PDF shade references with family/tone filters.';
+COMMENT ON TABLE gallery_projects IS 'Categorized project cards with stable identity and server-owned timestamps.';
+COMMENT ON TABLE gallery_photos IS 'Ordered project photos or videos. image_url also accepts MP4 and WebM paths.';
+COMMENT ON TABLE gallery_ads IS 'Digital/social campaign cards with optional image or video paths and HTTPS destinations.';
+COMMENT ON TABLE gallery_reviews IS 'Legacy admin testimonials retained privately. Never infer approval or consent from these rows.';
+COMMENT ON TABLE customer_reviews IS 'Private customer submissions. Keep product snapshots after catalogue edits. Approval releases the rating and media. Name and comment permissions are independent. No public response should include contact, place or product fields.';
+COMMENT ON TABLE customer_review_media IS 'Up to four ordered, private attachments per submission. Store sanitized keys only. The service checks parent approval on every public read and enforces the 20 MiB input limit.';
+COMMENT ON TABLE certifications IS 'Document cards with publication state, issuer, reference and validity dates.';
+COMMENT ON TABLE certification_attachments IS 'Up to five ordered local PDF attachments per document card.';
+COMMENT ON TABLE certification_products IS 'Many-to-many document/product links for product-page downloads.';
+COMMENT ON TABLE site_state IS 'A single revision row for optimistic full-content saves.';
+COMMENT ON TABLE enquiries IS 'Private contact requests with historical product/shade/dealer snapshots.';
+COMMENT ON TABLE users IS 'Private created accounts and password derivation metadata; the recovery admin stays in server configuration.';
+COMMENT ON TABLE user_login_identifiers IS 'A shared unique namespace for usernames/emails, maintained by the account trigger.';
+COMMENT ON TABLE activity_events IS 'Append-only application audit snapshots without foreign keys to deleted content.';
+COMMENT ON TABLE warranty_registrations IS 'Private purchase, login-phone, receipt and review snapshots with explicit demo-verification boundaries.';
+COMMENT ON TABLE warranty_history_access IS 'Aggregate successful customer history lookups without duplicating purchase data. Session hashes are private audit identifiers, never authorization credentials.';
+
 -- Private application tables: access is through the authenticated Express backend.
 -- No browser policies or broad grants are created. The owner can administer data.
 DO $$
@@ -525,6 +597,7 @@ BEGIN
     'categories', 'products', 'product_pack_sizes', 'product_surfaces',
     'dealers', 'dealer_badges', 'landing_images', 'colours', 'colour_pairings',
     'shade_cards', 'gallery_projects', 'gallery_photos', 'gallery_ads', 'gallery_reviews',
+    'customer_reviews', 'customer_review_media',
     'certifications', 'certification_attachments', 'certification_products',
     'site_state', 'enquiries', 'users', 'user_login_identifiers', 'activity_events', 'warranty_registrations', 'warranty_history_access'
   ] LOOP

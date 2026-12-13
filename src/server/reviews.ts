@@ -1,3 +1,7 @@
+/*
+ * Keep submission, moderation and media delivery separate. Only the admin router can list
+ * raw records or decide their status.
+ */
 import crypto from "node:crypto";
 import path from "node:path";
 import express from "express";
@@ -117,6 +121,10 @@ reviews.post(
   },
 );
 
+/*
+ * Check the parent review on every public request so withdrawing approval also hides its
+ * attachments.
+ */
 function serveMedia(admin: boolean): express.RequestHandler {
   return (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");

@@ -2,7 +2,7 @@
 
 A website, content administration portal and warranty-registration application for Areva Paints. This guide describes the code in this repository, the tools it uses, how to install and host the complete application, and the purpose and structure of every prepared SQL table.
 
-**Review date:** 3 December 2026. **Source reviewed:** the repository code and its committed dependency lockfile.
+**SQL and storage reference updated 13 December 2026.** **Source reviewed:** the repository code and its committed dependency lockfile.
 
 **Storage status:** the running application uses **private JSON files and uploaded files on persistent disk**. PostgreSQL/Supabase SQL is prepared and tested, but a runtime database adapter and data import have not been implemented. Creating the tables or setting `DATABASE_URL` does not connect the website to SQL or migrate existing records.
 
@@ -95,6 +95,11 @@ flowchart LR
 
 ### Available features
 
+- Nine product categories include Special Products. **View specifications & photo** opens a product PDF first, then falls back to linked product or category literature, then to the photo and details. The calculator uses length × width in square feet.
+- [Ten bundled shade cards](src/data/shadeCards2025.ts) supply 892 unique shade keys. Display the printed code when available and use the unique key for selection. Only published shades appear on the website.
+- Gallery projects and campaigns accept photos and MP4/WebM videos. Customers submit ratings, comments and optional media at `/review`. Admin approval publishes the rating and media. Name and comment each require permission. Contact details, place and product stay private.
+- Warranty registration displays a random six-digit demo code on screen. It sends no SMS and provides no proof of phone ownership.
+
 - Permanent `/product/:id` pages and per-product QR previews, copyable links, PNG downloads and print SVG exports in Admin → Products. Saved edits retain the same destination. See [product QR setup and printing](docs/product-qr-codes.md).
 - Product catalogue, categories, technical details, warranty badges/terms, calculator, shades, dealers and enquiries.
 - Admin editing for Certifications and documents, product details, landing images, dealers, colours, shade PDFs, Gallery projects/campaigns/reviews, created accounts and activity history.
@@ -129,9 +134,9 @@ public/assets/wall-model/         SlimSAM weights, manifest and Apache-2.0 licen
 public/assets/vendor/onnx/        ONNX WASM runtime, MIT license and notices
 assets/fonts/                     Licensed Noto fonts for server-generated PDFs
 database/schema.sql               Canonical fresh PostgreSQL schema
-database/seed-categories.sql      Eight initial catalogue categories
+database/seed-categories.sql      Nine initial catalogue categories
 database/supabase-setup.sql       Generated one-time areva schema setup, including seed
-database/migrations/             Ordered upgrades 001–014
+database/migrations/             Ordered upgrades 001–016
 database/review-checks.sql        Read-only database inspection
 scripts/                          SQL generation, source ZIPs, production-start smoke test
 tests/                            Application, image/geometry and PostgreSQL regressions
@@ -394,7 +399,7 @@ to prepare the relational schema, follow [SQL setup](#11-sql-setup-upgrades-and-
 - Existing SQL installations: inspect the current version and apply only missing
   numbered migrations in order; fresh setup is a separate path.
 
-The prepared schema has 24 tables. Creating them or setting `DATABASE_URL` does
+The prepared schema has 26 tables. Creating them or setting `DATABASE_URL` does
 not import JSON data or activate SQL persistence. The backend adapter/cutover work
 is explained in section 11. No SQL account or Supabase Auth user replaces the
 configured website admin.
@@ -426,6 +431,7 @@ Start from [.env.example](.env.example). In production use the provider's enviro
 | `DISABLE_HMR`         | Unset                                                         | Development-only Vite option; `true` disables HMR/file watching.                                                                                                                                           |
 | `RENDER`              | Set by Render                                                 | If `true` and proxy hops are unspecified, the server assumes one trusted proxy hop.                                                                                                                        |
 | `NODE_VERSION`        | `24.22.1` in `render.yaml`                                    | Hosting runtime selection; use the provider's equivalent setting elsewhere.                                                                                                                                |
+| `REVIEW_STORAGE_MB` | 256 | Total review media storage budget in MiB. |
 
 `DATABASE_URL`, Supabase browser keys and Meta tokens are not consumed by a runtime SQL/WhatsApp adapter in this revision. `DATABASE_URL` can be used by an operator's PostgreSQL CLI during optional SQL setup, but setting it does not change application persistence.
 
@@ -630,11 +636,13 @@ Paths are relative to `CONTENT_DATA_DIR`; files are created when needed:
 | ------------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | `content.json`                 | CMS arrays, revision, created account password material and private admin history               | Private. Public API responses select safe content fields. |
 | `enquiries.json`               | Enquiries, contact details and assignment/product/dealer snapshots                              | Private.                                                  |
+| `customer-reviews.json` | Customer submissions, contact details, permissions and moderation decisions | Private. Back up together with review media. |
+| `review-media/` | Sanitized WebP, MP4 and WebM files | Private storage. Public reads require approval on the parent review. |
 | `warranties.json`              | Registrations, login phone, purchase/site/receipt metadata, review and building-photo snapshots | Private.                                                  |
 | `warranty-history-access.json` | Aggregated successful history lookups by registration and hashed session identifier             | Private; hashes are not login credentials.                |
 | `warranty-uploads.json`        | Pending receipt metadata tied to scoped warranty sessions                                       | Private.                                                  |
 | `warranty-site-uploads.json`   | Pending building-photo metadata tied to scoped warranty sessions                                | Private.                                                  |
-| `uploads/`                     | Uploaded catalogue images, shade PDFs and document/terms PDFs                                   | Public through `/uploads/` after validation.              |
+| `uploads/`                     | Uploaded catalogue images, gallery videos, shade PDFs and document/terms PDFs                                   | Public through `/uploads/` after validation.              |
 | `warranty-receipts/`           | Purchase receipt binaries                                                                       | Private authorized endpoints only.                        |
 | `warranty-site-photos/`        | Building/application photo binaries                                                             | Private authorized endpoints only.                        |
 
@@ -674,6 +682,10 @@ A new empty data root produces seeds; changing the path alone does not recover o
 | `GET /api/content`                                                                   | Public CMS snapshot; private users/history are excluded and documents are filtered by publication.         |
 | `GET /api/products`, `/api/products/:id`                                             | Catalogue reads and filtering.                                                                             |
 | `GET /api/shades`, `/api/dealers`                                                    | Saved shade/family and dealer searches.                                                                    |
+| `POST /api/reviews` | Submit for moderation with up to four attachments and 20 MiB total input. |
+| `GET /api/reviews/media/:file` | Serve an attachment only while its review is approved. |
+| `GET /api/admin/reviews`, `/api/admin/reviews/count`, `/api/admin/reviews/media/:file` | Private queue, pending count and media preview. |
+| `PATCH /api/admin/reviews/:id` | Check the expected status, record the decision and confirm publication permissions where required. |
 | `POST /api/calculator/estimate`                                                      | Validated product/quantity estimate; rates are not a configured selling-price backend.                     |
 | `POST /api/enquiries`                                                                | Validated enquiry persistence; enquiry reads require admin.                                                |
 | `/api/admin/login`, `/api/admin/logout`, `/api/admin/session`, `/api/admin/activity` | Admin sign-in/out, session state and inactivity handling.                                                  |
@@ -699,7 +711,7 @@ The API code is authoritative for exact payloads, HTTP methods and limits. Wrong
 | File                                                                 | Use                                                                                                                |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | [database/schema.sql](database/schema.sql)                           | Canonical complete fresh schema; apply once to a new empty PostgreSQL application database/schema.                 |
-| [database/seed-categories.sql](database/seed-categories.sql)         | Eight category definitions. It does not import products, dealers, shades or customer records.                      |
+| [database/seed-categories.sql](database/seed-categories.sql)         | Nine category definitions. It does not import products, dealers, shades or customer records.                      |
 | [database/supabase-setup.sql](database/supabase-setup.sql)           | Generated one-time Supabase `areva` schema setup: complete schema + category seed + isolation/permission handling. |
 | [database/migrations/](database/migrations/)                         | Manual, ordered upgrades for installations of earlier proposals.                                                   |
 | [database/review-checks.sql](database/review-checks.sql)             | Read-only owner inspection for an existing installation.                                                           |
@@ -722,7 +734,7 @@ In PowerShell, use `psql "$env:DATABASE_URL" ...`. The canonical unqualified DDL
 1. Select the intended Supabase project and sign in with SQL/database-management access.
 2. Inspect existing application tables/schemas first. Use an empty `areva` setup; preserve existing `public`, `auth` and `storage` data.
 3. Execute **only** `database/supabase-setup.sql`, once, as an authorized database owner (normally `postgres`). It creates the `areva` schema and includes categories.
-4. Its final verification should show **24 tables, 8 categories and 24 RLS-enabled tables**. Select `areva` in Table Editor.
+4. Its final verification should show **26 tables, 9 categories and 26 RLS-enabled tables**. Select `areva` in Table Editor.
 5. Do not also apply the fresh `schema.sql`, seed or historical migrations in this flow.
 
 The wrapper deliberately stops if `areva` already exists or application table names are found in `public`. Inspect/migrate the existing installation instead of dropping schemas or creating competing copies. A Supabase project URL/anon key is not a database-owner credential; a Supabase Auth user is not an Areva website admin. See [Supabase setup details](docs/supabase-setup.md).
@@ -747,8 +759,10 @@ Track which upgrades have already been applied. There is no automatic migration 
 | `012-contact-and-review-integrity.sql`      | Contact digit/format and decision/reviewer requirements; conflicting legacy rows stop the transaction. | 23                                |
 | `013-building-photos-and-product-terms.sql` | Private building-photo JSON validation and document category applicability.                            | 23                                |
 | `014-customer-warranty-history.sql`         | Private successful-lookup aggregates and login-phone history index.                                    | 24                                |
+| `015-length-width-area.sql` | Convert old wall-based products to area calculations and preserve floor products. | 24 |
+| `016-catalogue-and-customer-reviews.sql` | Add Special Products, product PDFs, shade metadata, private customer reviews and media. Leave legacy testimonials separate. | 26 |
 
-The migration chain starts from the older 15-table proposal and is regression-tested against the fresh schema in both `public` and `areva`. Fresh setup already includes the final result of all fourteen migrations. Migrations reject ambiguous installations; inspect conflicts rather than silently rewriting or discarding records.
+The migration chain starts from the older 15-table proposal and is regression-tested against the fresh schema in both `public` and `areva`. Fresh setup already includes the final result of all sixteen migrations. Migrations reject ambiguous installations; inspect conflicts rather than silently rewriting or discarding records.
 
 For optional read-only inspection of an installed database:
 
@@ -774,7 +788,7 @@ The SQL category seed is not an import of the current site. Browser database key
 
 ## 12. SQL table inventory and relationships
 
-The prepared schema has **24 application tables**. All are private at the database API-role level, even tables whose selected content is later published through Express.
+The prepared schema has **26 application tables**. All are private at the database API-role level, even tables whose selected content is later published through Express.
 
 | Table                                                           | What it is used for                                     | Current JSON/source counterpart                                                                    |
 | --------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -789,9 +803,9 @@ The prepared schema has **24 application tables**. All are private at the databa
 | [`colour_pairings`](#table-colour-pairings)                     | Suggested complementary shades.                         | `colours[].goesWellWith` in `content.json`.                                                        |
 | [`shade_cards`](#table-shade-cards)                             | Downloadable shade PDFs.                                | `content.json` → `shadeCards`; files under public `uploads/`.                                      |
 | [`gallery_projects`](#table-gallery-projects)                   | Project album cards.                                    | `content.json` → `galleryProjects`.                                                                |
-| [`gallery_photos`](#table-gallery-photos)                       | Photos within a project.                                | `galleryProjects[].photos` in `content.json`.                                                      |
+| [`gallery_photos`](#table-gallery-photos)                       | Media within a project.                                | `galleryProjects[].photos` in `content.json`.                                                      |
 | [`gallery_ads`](#table-gallery-ads)                             | Ads and campaign cards.                                 | `content.json` → `galleryAds`.                                                                     |
-| [`gallery_reviews`](#table-gallery-reviews)                     | Curated customer reviews.                               | `content.json` → `galleryReviews`.                                                                 |
+| [`gallery_reviews`](#table-gallery-reviews)                     | Private legacy testimonials.                               | `content.json` → `galleryReviews`.                                                                 |
 | [`certifications`](#table-certifications)                       | Certifications, technical documents and warranty terms. | `content.json` → `certifications`; document management and product warranty-terms upload fields.   |
 | [`certification_attachments`](#table-certification-attachments) | PDFs belonging to document cards.                       | `certifications[].attachments` in `content.json`; actual PDFs in public `uploads/`.                |
 | [`certification_products`](#table-certification-products)       | Document-to-product links.                              | `certifications[].productIds` in `content.json`.                                                   |
@@ -802,11 +816,14 @@ The prepared schema has **24 application tables**. All are private at the databa
 | [`activity_events`](#table-activity-events)                     | Private administration audit trail.                     | Private `adminHistory.events` inside `content.json`.                                               |
 | [`warranty_registrations`](#table-warranty-registrations)       | Private purchase registration and final review.         | Private `warranties.json`; receipt/site-photo binaries remain outside public roots.                |
 | [`warranty_history_access`](#table-warranty-history-access)     | Private successful-history lookup aggregates.           | Private `warranty-history-access.json`.                                                            |
+| [`customer_reviews`](#table-customer-reviews) | Customer submissions and moderation. | Private `customer-reviews.json`. |
+| [`customer_review_media`](#table-customer-review-media) | Ordered media keys. | Review media arrays and private `review-media/`. |
 
 ### Main relationships
 
 ```mermaid
 erDiagram
+    customer_reviews ||--o{ customer_review_media : contains
     categories ||--o{ products : groups
     products ||--o{ product_pack_sizes : has
     products ||--o{ product_surfaces : recommends
@@ -825,11 +842,11 @@ erDiagram
     warranty_registrations ||--o{ warranty_history_access : audits
 ```
 
-`site_state` and `activity_events` intentionally have no live entity/actor foreign keys. Landing images, shade-card PDFs, campaigns and customer reviews are independently ordered content. Certification category applicability is an array, while product applicability uses a link table. Warranty category/product/dealer display names are historical snapshots.
+`site_state` and `activity_events` intentionally have no live entity/actor foreign keys. Landing images, shade-card PDFs, campaigns and legacy testimonials are independently ordered content. Certification category applicability is an array, while product applicability uses a link table. Warranty category/product/dealer display names are historical snapshots.
 
 ## 13. Complete SQL table and column reference
 
-This section lists **all 226 columns across all 24 tables**, derived from the rechecked canonical schema. Types/defaults/nullability below are SQL definitions, not a statement that the live JSON-backed app writes these tables. Snake-case SQL names need explicit mapping from the application's camel-case JSON objects.
+This section lists **all 246 columns across all 26 tables**, derived from the rechecked canonical schema. Types/defaults/nullability below are SQL definitions, not a statement that the live JSON-backed app writes these tables. Snake-case SQL names need explicit mapping from the application's camel-case JSON objects.
 
 `Required = yes` means `NOT NULL` (including primary keys). An SQL default is used only when the column is omitted; supplying NULL does not invoke it. Record IDs are supplied by the application/import; `activity_events.event_sequence` is a separate generated ordering value, while that table's `id` is still application-supplied. The exact CHECK expressions and index definitions are in [schema.sql](database/schema.sql).
 
@@ -837,7 +854,7 @@ This section lists **all 226 columns across all 24 tables**, derived from the re
 
 ### 1. `categories` — Product catalogue categories
 
-Defines the catalogue/navigation groups and the parent category of each product. The seed contains interior, exterior, waterproofing, tile-adhesives, sealants, putty-primers, textures and chemicals.
+Defines the catalogue/navigation groups and the parent category of each product. The seed contains interior, exterior, waterproofing, tile-adhesives, sealants, putty-primers, textures, chemicals and special-products.
 
 **Current counterpart:** Committed `CATEGORIES` metadata; referenced by `content.json` product/category fields.
 
@@ -854,7 +871,7 @@ Defines the catalogue/navigation groups and the parent category of each product.
 | `accent_color` | `varchar(7)`   | yes      | —           | Six-digit HEX accent colour for the category.                                           |
 | `position`     | `integer`      | yes      | `0`         | Display order. Non-negative; any table-specific upper bound is noted below.             |
 
-**Rules and usage:** `accent_color` must match `#RRGGBB`. Products reference a category with `ON DELETE RESTRICT`. The current UI and document-category validation use the eight committed IDs.
+**Rules and usage:** `accent_color` must match `#RRGGBB`. Products reference a category with `ON DELETE RESTRICT`. The current UI and document-category validation use the nine committed IDs.
 
 <a id="table-products"></a>
 
@@ -897,6 +914,7 @@ Stores a product card, its calculation configuration and technical/warranty disp
 | `warranty_label`          | `varchar(100)`   | yes      | `''::character varying`     | Curated performance-warranty label.                                                     |
 | `surface_preparation`     | `text`           | yes      | `''::text`                  | Surface preparation guidance.                                                           |
 | `application_method`      | `text`           | yes      | `''::text`                  | Application-method guidance.                                                            |
+| `spec_sheet_url` | `text` | no | — | Optional product specification PDF under `/uploads/` with a UUID filename. |
 | `position`                | `integer`        | yes      | `0`                         | Display order. Non-negative; any table-specific upper bound is noted below.             |
 | `created_at`              | `timestamptz`    | yes      | `now()`                     | Creation timestamp; the SQL default supplies the initial value.                         |
 | `updated_at`              | `timestamptz`    | yes      | `now()`                     | Last-change timestamp. Future SQL writers must explicitly update it on change.          |
@@ -1031,13 +1049,15 @@ Stores each shade's name, code, exact HEX value, explicit family and tone tags.
 | Column     | SQL type       | Required | SQL default    | Purpose                                                                                 |
 | ---------- | -------------- | -------- | -------------- | --------------------------------------------------------------------------------------- |
 | `code`     | `varchar(40)`  | yes      | —              | Shade identity. A normalized case-insensitive unique index also protects trimmed codes. |
+| `printed_code` | `varchar(40)` | no | — | Original printed code when the selection key differs. |
+| `published` | `boolean` | yes | `true` | Include this shade in the public palette. |
 | `name`     | `varchar(150)` | yes      | —              | Display name.                                                                           |
 | `hex`      | `varchar(7)`   | yes      | —              | Exact saved `#RRGGBB` value.                                                            |
-| `family`   | `varchar(30)`  | yes      | —              | Explicit family metadata: ten current families plus six accepted legacy family names.   |
+| `family`   | `varchar(30)`  | yes      | —              | Explicit family metadata: 19 supported families plus five accepted legacy family names.   |
 | `tones`    | `text[]`       | yes      | `'{}'::text[]` | Array of supported tone tags: Cool, Dark, Light, Pastel, Vibrant, Warm.                 |
 | `position` | `integer`      | yes      | `0`            | Display order. Non-negative; any table-specific upper bound is noted below.             |
 
-**Rules and usage:** Current families: Oranges, Yellows, Greens, Blues, Violets, Earth Tones, Classic Neutrals, Dark Accents, Whispering Whites, Reds & Pinks. The SQL also accepts the six legacy families for compatible import. HEX is validated; tones contain at most six allowed non-null values. The unique `upper(btrim(code))` index prevents codes differing only by case/outer spaces. Names are indexed for search. Family tags, not RGB guessing, drive current public filters.
+**Rules and usage:** The [family list](src/data/shadeFamilies.ts) defines 19 supported families. SQL also accepts five older colour families for import. HEX is validated; tones contain at most six allowed non-null values. The unique `upper(btrim(code))` index prevents codes differing only by case/outer spaces. Names are indexed for search. Family tags, not RGB guessing, drive current public filters.
 
 <a id="table-colour-pairings"></a>
 
@@ -1077,7 +1097,7 @@ Stores public shade-card PDF references and their family/tone filter tags.
 | `id`       | `varchar(100)` | yes      | —                                 | Stable identifier supplied by the application/import; see the type and table key below. |
 | `title`    | `varchar(150)` | yes      | —                                 | Public PDF/card heading.                                                                |
 | `pdf_url`  | `text`         | yes      | —                                 | Public PDF URL/path; PDF bytes are stored separately.                                   |
-| `family`   | `varchar(30)`  | yes      | `'All Shades'::character varying` | `All Shades` or one of the ten current shade families.                                  |
+| `family`   | `varchar(30)`  | yes      | `'All Shades'::character varying` | `All Shades` or one of the 19 supported shade families.                                  |
 | `tones`    | `text[]`       | yes      | `'{}'::text[]`                    | Up to six supported, non-null tone tags.                                                |
 | `position` | `integer`      | yes      | `0`                               | Display order. Non-negative; any table-specific upper bound is noted below.             |
 
@@ -1110,9 +1130,9 @@ Stores a categorized project card, description, location and stable timestamps.
 
 <a id="table-gallery-photos"></a>
 
-### 12. `gallery_photos` — Photos within a project
+### 12. `gallery_photos` — Media within a project
 
-Stores the ordered photographs/captions belonging to a project album.
+Stores the ordered photos, videos and captions belonging to a project album.
 
 **Current counterpart:** `galleryProjects[].photos` in `content.json`.
 
@@ -1126,7 +1146,7 @@ Stores the ordered photographs/captions belonging to a project album.
 | ------------ | -------------- | -------- | ----------------------- | ------------------------------------------------------------ |
 | `id`         | `varchar(100)` | yes      | —                       | Photo identifier, scoped by the project in the composite PK. |
 | `project_id` | `varchar(100)` | yes      | —                       | Owning project FK.                                           |
-| `image_url`  | `text`         | yes      | —                       | Public image URL/path; image bytes are stored separately.    |
+| `image_url`  | `text`         | yes      | —                       | Public image or video URL. Store the binary separately. |
 | `caption`    | `varchar(300)` | yes      | `''::character varying` | Optional photo caption.                                      |
 | `position`   | `smallint`     | yes      | —                       | Album position, 0–19; unique within the project.             |
 
@@ -1136,7 +1156,7 @@ Stores the ordered photographs/captions belonging to a project album.
 
 ### 13. `gallery_ads` — Ads and campaign cards
 
-Stores digital/social campaign cards with an optional image and/or an external destination.
+Stores digital/social campaign cards with an optional image, video or external destination.
 
 **Current counterpart:** `content.json` → `galleryAds`.
 
@@ -1149,7 +1169,7 @@ Stores digital/social campaign cards with an optional image and/or an external d
 | `id`          | `varchar(100)`  | yes      | —                       | Stable identifier supplied by the application/import; see the type and table key below. |
 | `title`       | `varchar(150)`  | yes      | —                       | Campaign-card heading.                                                                  |
 | `channel`     | `varchar(7)`    | yes      | —                       | Campaign channel: `digital` or `social`.                                                |
-| `image_url`   | `text`          | yes      | `''::text`              | Public image URL/path; image bytes are stored separately.                               |
+| `image_url`   | `text`          | yes      | `''::text`              | Public image or video URL. Store the binary separately. |
 | `description` | `varchar(2000)` | yes      | `''::character varying` | Public description text.                                                                |
 | `link_url`    | `text`          | yes      | `''::text`              | Optional external HTTPS destination.                                                    |
 | `position`    | `integer`       | yes      | `0`                     | Display order. Non-negative; any table-specific upper bound is noted below.             |
@@ -1160,9 +1180,9 @@ Stores digital/social campaign cards with an optional image and/or an external d
 
 <a id="table-gallery-reviews"></a>
 
-### 14. `gallery_reviews` — Curated customer reviews
+### 14. `gallery_reviews` — Private legacy testimonials
 
-Stores approved-for-publication testimonial text, customer details and an optional portrait.
+Retains older CMS testimonials. Never infer customer consent or approval from a legacy entry. See [customer_reviews](#table-customer-reviews) for current submissions.
 
 **Current counterpart:** `content.json` → `galleryReviews`.
 
@@ -1200,7 +1220,7 @@ Stores document cards, publication state, issue/validity metadata and product-ty
 | `id`            | `varchar(100)`   | yes      | —                           | Stable identifier supplied by the application/import; see the type and table key below. |
 | `title`         | `varchar(150)`   | yes      | —                           | Public document-card heading.                                                           |
 | `description`   | `varchar(2000)`  | yes      | —                           | Public description text.                                                                |
-| `category_ids`  | `varchar(100)[]` | yes      | `'{}'::character varying[]` | Applicable product-type IDs; bounded array of the eight supported category IDs.         |
+| `category_ids`  | `varchar(100)[]` | yes      | `'{}'::character varying[]` | Applicable product-type IDs; bounded array of the nine supported category IDs.         |
 | `document_type` | `varchar(20)`    | yes      | —                           | certification, test_report, tds, sds, warranty or other.                                |
 | `label`         | `varchar(80)`    | yes      | `''::character varying`     | Optional short label above the card heading.                                            |
 | `issuer`        | `varchar(200)`   | yes      | `''::character varying`     | Issuing organisation.                                                                   |
@@ -1212,7 +1232,7 @@ Stores document cards, publication state, issue/validity metadata and product-ty
 | `created_at`    | `timestamptz`    | yes      | `now()`                     | Creation timestamp; the SQL default supplies the initial value.                         |
 | `updated_at`    | `timestamptz`    | yes      | `now()`                     | Last-change timestamp. Future SQL writers must explicitly update it on change.          |
 
-**Rules and usage:** Position is 0–99; issue/expiry dates are within 1900–2200 and correctly ordered when both exist. `category_ids` has at most eight non-null supported values and a GIN index; it is an array check, not a category FK. Product-specific applicability is normalized into `certification_products`. The backend requires 1–5 existing PDFs for published cards; a parent-table CHECK alone cannot assert child attachment existence. The review SQL detects published cards without attachments.
+**Rules and usage:** Position is 0–99; issue/expiry dates are within 1900–2200 and correctly ordered when both exist. `category_ids` has at most nine non-null supported values and a GIN index; it is an array check, not a category FK. Product-specific applicability is normalized into `certification_products`. The backend requires 1–5 existing PDFs for published cards; a parent-table CHECK alone cannot assert child attachment existence. The review SQL detects published cards without attachments.
 
 <a id="table-certification-attachments"></a>
 
@@ -1490,12 +1510,47 @@ Records successful customer registration/PDF-history access without duplicating 
 
 **Rules and usage:** The composite PK aggregates one registration/session-hash pair. Last access cannot precede first access. Registration deletion cascades to its audit aggregates; recent access is indexed. These records never grant authorization by themselves.
 
+<a id="table-customer-reviews"></a>
+
+### 25. `customer_reviews` — Private submissions and decisions
+
+The server stores submissions in `customer-reviews.json`. The SQL design preserves the selected product as a snapshot so a catalogue change cannot erase the original review.
+
+| Column | SQL type | Required | SQL default | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | yes | — | Primary key supplied by the server. |
+| `product_id` | `varchar(100)` | yes | — | Selected product ID at submission, without a live foreign key. |
+| `product_name` | `varchar(150)` | yes | — | Product name at submission. |
+| `name` | `varchar(100)` | yes | — | Reviewer name. Publish only with approval and name permission. |
+| `phone` | `varchar(10)` | yes | — | Private Indian mobile number starting with 6–9. |
+| `email` | `varchar(254)` | yes | — | Private contact email. |
+| `place` | `varchar(120)` | yes | — | Private location. |
+| `message` | `varchar(1500)` | yes | `''` | Optional comment. Publish only with approval and comment permission. |
+| `rating` | `smallint` | yes | — | Integer from 1 to 5. |
+| `name_consent` | `boolean` | yes | `false` | Permission to publish the name. |
+| `comment_consent` | `boolean` | yes | `false` | Permission to publish the comment. |
+| `status` | `varchar(8)` | yes | `'pending'` | Pending reviews remain private. Decisions are `approved` or `rejected`. |
+| `submitted_at` | `timestamptz` | yes | `now()` | Submission time. |
+| `decided_at` | `timestamptz` | no | — | Null exactly while pending. A decision cannot predate submission. |
+
+<a id="table-customer-review-media"></a>
+
+### 26. `customer_review_media` — Private attachments
+
+Each row maps one item in the review's media array to a file in `review-media/`. The server uses Sharp to re-encode images and Mediabunny to remux video without source metadata. Check parent approval on every public read.
+
+| Column | SQL type | Required | SQL default | Purpose |
+| --- | --- | --- | --- | --- |
+| `review_id` | `uuid` | yes | — | Foreign key to `customer_reviews.id`. Deleting the review cascades to its attachment rows. |
+| `position` | `smallint` | yes | — | Slot 0–3. Together with `review_id` forms the primary key. |
+| `file_key` | `varchar(41)` | yes | — | Unique UUID filename ending in .webp, .mp4 or .webm. |
+
 ## 14. SQL constraints, triggers, indexes and access
 
 ### Relationships and deletion behaviour
 
 - **RESTRICT:** a product's category cannot be removed while that product references it.
-- **CASCADE:** deleting a parent removes its normalized child metadata: numeric product packs/surfaces, dealer badges, project photos, document attachments/product links, account login identifiers and registration history-access aggregates.
+- **CASCADE:** deleting a parent removes its normalized child metadata: numeric product packs/surfaces, dealer badges, project media, customer review media, document attachments/product links, account login identifiers and registration history-access aggregates.
 - **SET NULL:** deleting a product, shade or dealer preserves enquiry/registration rows and their historical name/contact snapshots while clearing the optional live FK.
 - Cascade rules affect database rows, not image/PDF files. File lifecycle remains an application/storage responsibility.
 
@@ -1511,7 +1566,7 @@ There are **two application triggers**. `valid_warranty_site_photos` is a CHECK 
 
 ### Indexes and query use
 
-The reviewed fresh schema has **59 indexes**, including primary-key and unique-constraint backing indexes. Maintained access paths include:
+The reviewed fresh schema has **63 indexes**, including primary-key and unique-constraint backing indexes. Maintained access paths include:
 
 | Query area             | Indexes / indexed fields                                                                                                                         |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1519,6 +1574,7 @@ The reviewed fresh schema has **59 indexes**, including primary-key and unique-c
 | Dealer searches        | `lower(city)` and PIN.                                                                                                                           |
 | Shades                 | Unique normalized code, `lower(name)`, pairing keys.                                                                                             |
 | Gallery                | Latest/position indexes; project category/latest and campaign channel/latest.                                                                    |
+| Customer reviews | Status and newest submission, review/position primary key and unique media file key. |
 | Documents/terms        | Published/position, category-array GIN and product-to-document lookup.                                                                           |
 | Enquiries              | Creation time and status/creation time.                                                                                                          |
 | Accounts               | Role/active, unique login-identifier key and identifier owner.                                                                                   |
@@ -1530,7 +1586,7 @@ A future SQL adapter must use these real access patterns and measure its product
 
 ### Access and row-level security
 
-All 24 application tables enable RLS. There are no general browser policies; direct privileges are revoked from `PUBLIC`, `anon`, `authenticated` and `service_role` where those roles exist. The Supabase wrapper also restricts schema, sequence and function access. Public website content is intended to be served through the authenticated/filtered Express architecture rather than direct browser database access.
+All 26 application tables enable RLS. There are no general browser policies; direct privileges are revoked from `PUBLIC`, `anon`, `authenticated` and `service_role` where those roles exist. The Supabase wrapper also restricts schema, sequence and function access. Public website content is intended to be served through the authenticated/filtered Express architecture rather than direct browser database access.
 
 The database owner can still administer/import data. A future server SQL role needs deliberately granted permissions and an explicit RLS strategy; this repository does not provision a production database login. A privileged Supabase role/key must not be put into frontend variables. Current website accounts and Supabase Auth remain separate systems.
 
@@ -1563,7 +1619,7 @@ npm audit --omit=dev --audit-level=moderate
 npm audit --audit-level=moderate
 ```
 
-The tests use temporary data directories, random fixture credentials and isolated PGlite databases. They do not migrate the hosted database or change production customer records. SQL coverage includes fresh schema, complete 001–014 upgrade chains in `public` and `areva`, preservation of legacy records, constraints, triggers, direct-role restrictions and generated-SQL drift.
+The tests use temporary data directories, random fixture credentials and isolated PGlite databases. They do not migrate the hosted database or change production customer records. SQL coverage includes fresh schema, complete 001–016 upgrade chains in `public` and `areva`, preservation of legacy records, constraints, triggers, direct-role restrictions and generated-SQL drift.
 
 Then, in a disposable deployment checkout, verify the production dependency shape:
 
@@ -1574,7 +1630,9 @@ npm run check:production
 
 The CI workflow is [.github/workflows/checks.yml](.github/workflows/checks.yml). It runs install, SQL drift check, types, tests, build, both dependency audits, pruning and the startup smoke test.
 
-### Results rechecked on 3 December 2026
+### Verification history
+
+SQL counts were rechecked on 13 December 2026. Other results below describe the 3 December 2026 review.
 
 | Check                                                        | Result                                                                                                                                                     |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1585,9 +1643,9 @@ The CI workflow is [.github/workflows/checks.yml](.github/workflows/checks.yml).
 | Application and database regression suite                    | 98 tests passed; no failures/skips, including four QR regressions.                                                                                         |
 | Clean build, prune and real production startup               | Passed with a disposable private store, PNG/SVG QR generation and no Vite runtime dependency.                                                              |
 | Product QR browser checks (2 December 2026)                  | Copy link, PNG/SVG downloads, saved edits, mobile spacing, direct visits without JavaScript and static-frontend routing passed in headless Chromium.       |
-| Fresh standalone schema in local PGlite                      | 24 tables, 226 columns, 16 FKs, 59 indexes, two application triggers, eight category seeds.                                                                |
+| Fresh standalone schema in local PGlite                      | 26 tables, 246 columns, 17 FKs, 63 indexes, two application triggers, nine category seeds.                                                                |
 | Fresh Supabase `areva` setup in local PGlite                 | Same counts and relational contract.                                                                                                                       |
-| RLS / direct role access                                     | All 24 tables have RLS; no direct table grants to the three checked API roles.                                                                             |
+| RLS / direct role access                                     | All 26 tables have RLS; no direct table grants to the three checked API roles.                                                                             |
 | Canonical/generated SQL                                      | `prepare_supabase_sql.cjs --check` passed without rewriting SQL.                                                                                           |
 | Locked production dependency audit                           | Zero reported advisories.                                                                                                                                  |
 | Locked complete dependency audit                             | Zero reported advisories.                                                                                                                                  |

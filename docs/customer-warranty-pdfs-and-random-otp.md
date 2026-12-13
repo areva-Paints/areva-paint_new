@@ -38,7 +38,7 @@ This remains **demo mode**: the code is displayed on-screen, no SMS/WhatsApp is 
 
 The runtime continues to use private JSON on the persistent disk. Reports are generated on demand from the immutable final review snapshot; PDF bytes are not archived as separate files. Customer and admin reports use the same saved timestamp and contents. Codes, their keyed hashes and sessions exist only in memory and clear on restart.
 
-No new table or migration is required. The prepared SQL schema remains at 24 tables: `warranty_registrations` already holds registration/review details and `warranty_history_access` holds the audit. No hosted database migration is performed. Existing persistent records and backups remain compatible.
+No new table or migration is required. The prepared SQL schema already includes both tables. `warranty_registrations` already holds registration/review details and `warranty_history_access` holds the audit. No hosted database migration is performed. Existing persistent records and backups remain compatible.
 
 Deploy the application as described in [README](../README.md), retaining `assets/fonts`, the server source and the persistent data directory. No new environment variables or dependencies are needed. Real Meta WhatsApp OTP delivery and sending an approved PDF as a WhatsApp message remain separate integrations.
 

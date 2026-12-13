@@ -20,7 +20,7 @@ BEGIN
 END;
 $$;
 
-/* Expect 24 application tables, all with row-level security enabled. */
+/* Expect 26 application tables, all with row-level security enabled. */
 SELECT current_schema() AS application_schema,
   count(*) AS application_tables,
   count(*) FILTER (WHERE c.relrowsecurity) AS tables_with_rls
@@ -30,6 +30,7 @@ WHERE n.nspname = current_schema() AND c.relkind = 'r'
     'categories', 'products', 'product_pack_sizes', 'product_surfaces',
     'dealers', 'dealer_badges', 'landing_images', 'colours', 'colour_pairings',
     'shade_cards', 'gallery_projects', 'gallery_photos', 'gallery_ads', 'gallery_reviews',
+    'customer_reviews', 'customer_review_media',
     'certifications', 'certification_attachments', 'certification_products',
     'site_state', 'enquiries', 'users', 'user_login_identifiers', 'activity_events', 'warranty_registrations', 'warranty_history_access'
   );
@@ -41,7 +42,14 @@ SELECT r.rolname, c.relname AS table_name
 FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE r.rolname IN ('anon', 'authenticated', 'service_role')
   AND n.nspname = current_schema() AND c.relkind = 'r'
-  AND c.relname IN ('users', 'user_login_identifiers', 'activity_events', 'enquiries', 'warranty_registrations', 'warranty_history_access')
+  AND c.relname IN (
+    'categories', 'products', 'product_pack_sizes', 'product_surfaces',
+    'dealers', 'dealer_badges', 'landing_images', 'colours', 'colour_pairings',
+    'shade_cards', 'gallery_projects', 'gallery_photos', 'gallery_ads', 'gallery_reviews',
+    'customer_reviews', 'customer_review_media',
+    'certifications', 'certification_attachments', 'certification_products',
+    'site_state', 'enquiries', 'users', 'user_login_identifiers', 'activity_events', 'warranty_registrations', 'warranty_history_access'
+  )
   AND has_table_privilege(r.oid, c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER');
 
 /* Expect no unvalidated application constraints after a completed upgrade. */

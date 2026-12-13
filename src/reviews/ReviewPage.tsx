@@ -1,9 +1,16 @@
+/*
+ * Submit customer feedback for moderation. A successful upload acknowledges receipt and
+ * leaves publication to the admin.
+ */
 import React, { useEffect, useState } from "react";
 import { useSiteContent, useContentStatus } from "../admin/ContentContext";
 import { maxBytes, maxFiles, reviewTypes } from "./types";
 import { contentOrigin } from "../site-content";
 import "./review.css";
 
+/*
+ * Convert a selected file to a data URL for the JSON submission endpoint.
+ */
 function encode(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();

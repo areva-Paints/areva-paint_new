@@ -16,7 +16,7 @@ async function verify(db, name) {
     `SELECT count(*)::int AS count FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relkind='r' AND c.relrowsecurity`,
     [name],
   );
-  assert.equal(result.rows[0].count, 24);
+  assert.equal(result.rows[0].count, 26);
   for (const role of ["anon", "authenticated", "service_role"]) {
     const access = await db.query(
       `SELECT has_table_privilege($1, $2, 'SELECT') AS read, has_table_privilege($1, $2, 'INSERT') AS write, has_function_privilege($1, $3, 'EXECUTE') AS execute`,
@@ -69,7 +69,7 @@ test("fresh PostgreSQL schema restricts API roles and pins identifier writes", a
     await db.exec(await readFile("database/seed-categories.sql", "utf8"));
     assert.equal(
       (await db.query("SELECT count(*)::int AS n FROM categories")).rows[0].n,
-      8,
+      9,
     );
     await verify(db, "public");
     // Even an accidental SELECT grant must not bypass RLS.
@@ -122,7 +122,7 @@ test("one-time Supabase setup creates only private Areva tables and blocks a sec
     assert.equal(
       (await db.query("SELECT count(*)::int AS n FROM areva.categories"))
         .rows[0].n,
-      8,
+      9,
     );
     assert.equal(
       (await db.query("SELECT id FROM auth.existing_user")).rows[0].id,

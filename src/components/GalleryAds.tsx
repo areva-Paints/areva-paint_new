@@ -1,8 +1,8 @@
-import { galleryVideo } from "../data/galleryMedia";
 /*
- * Filter and present CMS campaign cards with image fallbacks and safe external links.
+ * Filter and present CMS campaign cards with image and video previews and safe external links.
  * Detail dialogs preserve the selected card context.
  */
+import { galleryVideo } from "../data/galleryMedia";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Image as ImageIcon, X } from "lucide-react";
 import type { GalleryAd } from "../admin/content-types";
@@ -58,7 +58,7 @@ function AdImage(props: React.ImgHTMLAttributes<HTMLImageElement>) {
   );
 }
 
-/* Filter and present CMS campaign cards with image fallbacks and safe external links. */
+/* Filter and present CMS campaign cards with image and video previews and safe external links. */
 export function GalleryAds({ ads = [] }: { ads?: GalleryAd[] }) {
   const [channel, setChannel] = useState<"all" | GalleryAd["channel"]>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);

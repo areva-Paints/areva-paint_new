@@ -1,8 +1,8 @@
-import { galleryCount, galleryVideo } from "../data/galleryMedia";
 /*
- * Filter CMS projects by category and open ordered album photos in an accessible dialog.
+ * Filter CMS projects by category and open ordered photos and videos in an accessible dialog.
  * Unavailable images retain descriptive fallbacks.
  */
+import { galleryCount, galleryVideo } from "../data/galleryMedia";
 import { GalleryReviews } from "./GalleryReviews";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
@@ -66,7 +66,7 @@ function GalleryImage(props: React.ImgHTMLAttributes<HTMLImageElement>) {
   );
 }
 
-/* Filter CMS projects by category and open ordered album photos in an accessible dialog. */
+/* Filter CMS projects by category and open ordered photos and videos in an accessible dialog. */
 export function ProjectGallery() {
   const content = useSiteContent();
   const projects = useMemo(

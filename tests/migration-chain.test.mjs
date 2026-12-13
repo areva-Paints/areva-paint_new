@@ -17,10 +17,39 @@ import os from "node:os";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 
+import { libraryCards, libraryShades } from "../src/data/shadeCards2025.ts";
+
+/* Exercise real catalogue data and the privacy defaults on both upgrade paths. */
+async function verifyCurrentCatalogue(db) {
+  assert.equal((await db.query("SELECT count(*) FROM categories")).rows[0].count, 9);
+  assert.equal((await db.query("SELECT name FROM categories WHERE id='special-products'")).rows[0].name, "Special Products");
+  await db.query(`INSERT INTO colours(code,name,hex,family,printed_code)
+    SELECT code,name,hex,family,"printedCode" FROM jsonb_to_recordset($1::jsonb)
+    AS t(code text,name text,hex text,family text,"printedCode" text)`, [JSON.stringify(libraryShades)]);
+  await db.query(`INSERT INTO shade_cards(id,title,pdf_url,family)
+    SELECT id,title,url,family FROM jsonb_to_recordset($1::jsonb)
+    AS t(id text,title text,url text,family text)`, [JSON.stringify(libraryCards)]);
+  assert.equal((await db.query("SELECT count(*) FROM colours WHERE published")).rows[0].count, libraryShades.length);
+  await assert.rejects(db.exec("UPDATE products SET spec_sheet_url='/uploads/../fake.pdf'"), {code:"23514"});
+  const id = "11111111-1111-4111-8111-111111111111";
+  const result = await db.query(`INSERT INTO customer_reviews(id,product_id,product_name,name,phone,email,place,rating)
+    VALUES ($1,'legacy-product','Legacy','Test','9000000000','test@example.org','Pune',5)
+    RETURNING status,name_consent,comment_consent`, [id]);
+  assert.deepEqual(result.rows, [{status:"pending", name_consent:false, comment_consent:false}]);
+  for (const change of ["rating=6","status='approved'"])
+    await assert.rejects(db.exec("UPDATE customer_reviews SET "+change), {code:"23514"});
+  const attach = (position, key) => db.query("INSERT INTO customer_review_media VALUES ($1,$2,$3)", [id,position,key]);
+  await assert.rejects(attach(4,id+".mp4"), {code:"23514"});
+  await assert.rejects(attach(0,"../"+id.slice(3)+".webp"), {code:"23514"});
+  await attach(0,id+".webp");
+  await db.exec("DELETE FROM customer_reviews");
+  assert.deepEqual((await db.query("SELECT * FROM customer_review_media")).rows, []);
+}
+
 async function contract(db, schema) {
   const tables = (
     await db.query(
-      "SELECT tablename FROM pg_tables WHERE schemaname=$1 ORDER BY tablename",
+      "SELECT tablename,obj_description(format('%I.%I',schemaname,tablename)::regclass,'pg_class') AS description FROM pg_tables WHERE schemaname=$1 ORDER BY tablename",
       [schema],
     )
   ).rows;
@@ -70,6 +99,13 @@ for (const schema of ["public", "areva"])
     let expected;
     try {
       expected = await contract(fresh, schema);
+      const readme = await readFile("README.md", "utf8");
+      const dictionary = readme.split("## 13. Complete SQL table and column reference")[1].split("## 14. SQL")[0];
+      const documented = dictionary.split(/^### \d+\. /m).slice(1).flatMap(section => {
+        const table = section.split("`")[1];
+        return Array.from(section.matchAll(/^\| `([^`]+)`/gm), match => table + "." + match[1]);
+      });
+      assert.deepEqual(documented.sort(), expected.columns.map(row => row.table_name + "." + row.column_name).sort());
     } finally {
       await fresh.close();
     }
@@ -79,6 +115,7 @@ for (const schema of ["public", "areva"])
     );
     try {
       await db.exec(await readFile("database/seed-categories.sql", "utf8"));
+      await db.exec("DELETE FROM categories WHERE id='special-products'");
       await db.exec(`INSERT INTO products(id,category_id,name,description,image_url,sheen,voc_level,washability) VALUES ('legacy-product','interior','Legacy product','Legacy description','/assets/legacy.png','Soft Sheen','Standard','Wipeable');
       INSERT INTO enquiries(id,full_name,phone,product_id,product_name) VALUES ('legacy-enquiry','Legacy customer','9000000000','legacy-product','Legacy product');
       INSERT INTO gallery_projects(id,title) VALUES ('legacy-project','Legacy project');`);
@@ -100,6 +137,8 @@ for (const schema of ["public", "areva"])
           );
       }
       assert.deepEqual(await contract(db, schema), expected);
+      assert.ok(expected.tables.every(table => table.description));
+      await verifyCurrentCatalogue(db);
       assert.deepEqual(
         (await db.query("SELECT calculation_basis FROM products WHERE id IN ('legacy-product','floor-product') ORDER BY id")).rows,
         [{ calculation_basis: "floor" }, { calculation_basis: "area" }],

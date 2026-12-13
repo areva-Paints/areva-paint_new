@@ -593,7 +593,7 @@ for (const schema of ["public", "areva"])
             [schema],
           )
         ).rows[0].count,
-        24,
+        26,
       );
       for (const role of ["anon", "authenticated", "service_role"]) {
         await db.exec(`SET ROLE ${role}`);

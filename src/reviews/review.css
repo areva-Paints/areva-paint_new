@@ -1,3 +1,6 @@
+/*
+ * Scope form and attachment styles to the customer submission page.
+ */
 .review-page {
   background: linear-gradient(145deg, #efe7fa, #faf8fc 55%, #ffefe0);
   min-height: 100dvh;

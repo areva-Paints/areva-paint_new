@@ -1,7 +1,14 @@
+/*
+ * Moderate private customer submissions independently of the CMS draft. Decisions take
+ * effect through the authenticated reviews API.
+ */
 import React, { useEffect, useState } from "react";
 import type { Review, ReviewStatus } from "../reviews/types";
 import "./review-queue.css";
 
+/*
+ * Load the queue and send the expected status with decisions to detect concurrent edits.
+ */
 export function GalleryReviewsManager({
   onPending,
 }: {

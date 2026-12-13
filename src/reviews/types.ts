@@ -1,3 +1,7 @@
+/*
+ * Share upload limits and distinguish private submissions from the smaller approved
+ * fields safe for public display.
+ */
 export const maxFiles = 4;
 export const maxBytes = 20 * 1024 * 1024;
 export const reviewTypes = [

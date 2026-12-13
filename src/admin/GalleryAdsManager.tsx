@@ -1,5 +1,5 @@
 /*
- * Stage Gallery campaign cards with channel, description, image and HTTPS link fields.
+ * Stage Gallery campaign cards with channel, description, image or video and HTTPS link fields.
  * Uploads are authenticated; the parent persists staged content.
  */
 import { AdminUpdated } from "./ActivityHistory";
@@ -36,7 +36,7 @@ function Field({
   );
 }
 
-/* Stage Gallery campaign cards with channel, description, image and HTTPS link fields. */
+/* Stage Gallery campaign cards with channel, description, image or video and HTTPS link fields. */
 export function GalleryAdsManager({
   content,
   onChange,

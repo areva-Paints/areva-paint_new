@@ -22,7 +22,7 @@ Real WhatsApp OTP remains a separate integration. Once it genuinely verifies pho
 
 History reads purchase details and the current review status from `warranties.json`. A separate private `warranty-history-access.json` aggregates successful lookups by registration ID and SHA-256 session hash, with first/last access times and a lookup count. It contains no raw cookies, phone numbers, references, addresses or review notes. Empty or unsuccessful searches do not create access rows. Runtime retention is bounded to 90 days and the 10,000 most recent registration/session pairs; pruning never deletes purchases. Add this private file to backups. A storage failure is reported rather than returning an unrecorded history response.
 
-Prepared SQL includes a new **`warranty_history_access`** table, bringing the total to **24 tables**:
+Migration 014 added **`warranty_history_access`**. For the current schema see the [database layout](database-layout.md).
 
 | Column              | Purpose                                                                                   |
 | ------------------- | ----------------------------------------------------------------------------------------- |

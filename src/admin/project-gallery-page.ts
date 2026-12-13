@@ -35,6 +35,9 @@ const safeAdLink = (link: string) => {
   }
 };
 
+/*
+ * Escape saved URLs and render a muted preview for video covers.
+ */
 function galleryCover(src: string, alt: string) {
   return galleryVideo(src)
     ? `<video src="${escapeHtml(src)}" muted playsinline preload="metadata" aria-hidden="true"></video><span class="pg-play">▶ Video</span>`

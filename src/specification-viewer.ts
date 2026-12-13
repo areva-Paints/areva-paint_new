@@ -1,5 +1,7 @@
-// Lazy-load PDF.js so the catalogue stays light. Rendering in the dialog keeps
-// keyboard focus on the page even while reading the PDF on mobile or desktop.
+/*
+ * Lazy-load PDF.js so the catalogue stays light. Rendering in the dialog keeps keyboard
+ * focus on the page even while reading the PDF on mobile or desktop.
+ */
 import { AnnotationEditorType, AnnotationMode, getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { EventBus, PDFLinkService, PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
@@ -7,6 +9,10 @@ import viewerCss from "pdfjs-dist/web/pdf_viewer.css?inline";
 
 GlobalWorkerOptions.workerSrc = worker;
 
+/*
+ * Cancel PDF loading on close and isolate viewer styles from the surrounding product
+ * page.
+ */
 export async function renderSpecifications(dialog: HTMLDialogElement, url: string, signal: AbortSignal) {
   const task = getDocument({ url });
   signal.addEventListener("abort", () => { void task.destroy(); }, { once: true });

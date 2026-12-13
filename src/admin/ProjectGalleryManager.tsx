@@ -1,5 +1,5 @@
 /*
- * Stage categorized project albums, descriptions and ordered photos.
+ * Stage categorized project albums, descriptions and ordered photos and videos.
  * Stable project/photo identifiers preserve history across edits.
  */
 import { AdminUpdated } from "./ActivityHistory";
@@ -42,7 +42,7 @@ function Field({
 }
 /* Allocate stable identifiers for project and photo drafts. */
 const id = () => crypto.randomUUID();
-/* Stage categorized project albums, descriptions and ordered photos. */
+/* Stage categorized project albums, descriptions and ordered photos and videos. */
 export function ProjectGalleryManager({
   content,
   onChange,
