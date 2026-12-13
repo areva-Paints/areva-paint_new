@@ -61,6 +61,7 @@ export default function ReviewPage() {
           phone,
           rating,
           consent: form.has("consent"),
+          nameConsent: form.has("consent"),
           media: await Promise.all(files.map(encode)),
         }),
       });
@@ -89,8 +90,8 @@ export default function ReviewPage() {
           <>
             <h1>Review your paint</h1>
             <p>
-              Only your rating and approved photos or videos will appear
-              publicly. Your contact details, location, product choice and
+              After approval, your name, rating and any photos or videos will appear
+              publicly. Your phone number, email, location, product choice and
               comments stay with Areva.
             </p>
             {status.error ? (
@@ -138,7 +139,7 @@ export default function ReviewPage() {
                   </fieldset>
                   <div className="review-fields">
                     <label>
-                      Name
+                      Public name
                       <input
                         name="name"
                         autoComplete="name"
@@ -216,7 +217,7 @@ export default function ReviewPage() {
                   ))}
                   <label className="review-consent">
                     <input required type="checkbox" name="consent" />I agree to
-                    publish my rating and media after approval. I have
+                    publish my name, rating and media after approval. I have
                     permission to share them and have checked for personal
                     details in pictures, video and audio.
                   </label>

@@ -17,6 +17,7 @@ export function publicReviews(dir: string): PublicReview[] {
   return loadReviews(dir)
     .filter((row) => row.status === "approved")
     .map((row) => ({
+      ...(row.nameConsent === true ? { name: row.name } : {}),
       rating: row.rating,
       media: row.media.map((file) => "/api/reviews/media/" + file),
     }));

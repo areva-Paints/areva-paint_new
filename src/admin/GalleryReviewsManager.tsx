@@ -40,6 +40,10 @@ export function GalleryReviewsManager({
   }, [refresh, onPending]);
 
   async function decide(row: Review, status: "approved" | "rejected") {
+    const confirmNamePermission = status === "approved" && row.status === "approved";
+    if (confirmNamePermission && !window.confirm(
+      "Has this customer given you permission to publish their name? Confirm to show it on the website.",
+    )) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -47,7 +51,7 @@ export function GalleryReviewsManager({
       const res = await fetch("/api/admin/reviews/" + row.id, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, expected: row.status }),
+        body: JSON.stringify({ status, expected: row.status, confirmNamePermission }),
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error || "Unable to update the review.");
@@ -56,7 +60,9 @@ export function GalleryReviewsManager({
       onPending(next.filter((item) => item.status === "pending").length);
       setNotice(
         status === "approved"
-          ? "Approved. The rating and media are now public."
+          ? result.nameConsent
+            ? "The customer’s name, rating and media are now public."
+            : "Rating and media published. The name remains private until you confirm permission."
           : row.status === "approved"
             ? "Review removed from the website."
             : "Review rejected. It remains private.",
@@ -85,8 +91,7 @@ export function GalleryReviewsManager({
         </button>
       </div>
       <p>
-        Check each file for personal details before approval. Only the star
-        rating and media will be published. Decisions take effect immediately.
+        Check each file for personal details before approval. The website shows ratings and media, plus names where permission has been given. Decisions take effect immediately.
       </p>
       <div className="rq-tabs">
         {(["pending", "approved", "rejected"] as const).map((status) => (
@@ -124,7 +129,7 @@ export function GalleryReviewsManager({
           </small>
           <dl>
             {[
-              ["Name", row.name],
+              ["Name", row.name + (row.nameConsent ? " (public on approval)" : " (private)")],
               ["Phone", row.phone],
               ["Email", row.email],
               ["Place", row.place],
@@ -165,6 +170,15 @@ export function GalleryReviewsManager({
             })}
           </div>
           <div className="rq-tabs">
+            {row.status === "approved" && !row.nameConsent && (
+              <button
+                className="adm-secondary"
+                disabled={busy}
+                onClick={() => decide(row, "approved")}
+              >
+                Confirm permission and show name
+              </button>
+            )}
             {row.status !== "approved" && (
               <button
                 className="adm-primary"

@@ -279,8 +279,23 @@ test("customer reviews, contact details and media require independent approval",
     assert.equal(response.status,200);
     assert.match(response.headers.get("cache-control"),/no-store/);
     assert.equal((await sharp(Buffer.from(await response.arrayBuffer())).metadata()).exif,undefined);
+    const confirm = {status:"approved",expected:"approved",confirmNamePermission:true};
+    assert.equal((await request(queue+"/"+row.id,confirm,"PATCH",false)).status,401);
+    assert.equal((await request(queue+"/"+row.id,confirm,"PATCH")).status,200);
+    assert.equal((await content()).approvedReviews[0].name,submission.name);
     assert.equal((await decision("approved","rejected")).status,200);
     assert.equal((await getPublic()).status,404);
     assert.deepEqual((await content()).approvedReviews,[]);
+    const name = "Rose <Lee> & Co";
+    assert.equal((await submit({name, nameConsent:true, media:[]})).status,201);
+    assert.deepEqual((await content()).approvedReviews,[]);
+    const [named] = await (await request(queue)).json();
+    assert.equal((await request(queue+"/"+named.id,
+      {expected:"pending",status:"approved"},"PATCH")).status,200);
+    assert.deepEqual((await content()).approvedReviews,[{name,rating:4,media:[]}]);
+    const page = await (await request("/attached-page")).text();
+    assert.ok(page.includes("Rose &lt;Lee&gt; &amp; Co"));
+    for (const key of ["phone","email","place","message"])
+      assert.ok(!page.includes(submission[key]));
   } finally { await server.dispose(); }
 });

@@ -24,8 +24,9 @@ export function GalleryReviews({
       </div>
       {reviews.length ? (
         <div className="gr-grid">
-          {reviews.map(({ rating, media }, i) => (
+          {reviews.map(({ name, rating, media }, i) => (
             <article className="gr-card" key={media[0] || i}>
+              <h3 className="gr-name" dir="auto">{name || "Areva customer"}</h3>
               <div
                 className="gr-rating"
                 aria-label={rating + " out of 5 stars"}
