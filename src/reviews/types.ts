@@ -8,12 +8,13 @@ export const reviewTypes = [
   "video/webm",
 ];
 
-export type PublicReview = { name?: string; rating: number; media: string[] };
+export type PublicReview = { name?: string; message?: string; rating: number; media: string[] };
 export type ReviewStatus = "pending" | "approved" | "rejected";
 export interface Review extends PublicReview {
   id: string;
   name: string;
   nameConsent?: boolean;
+  commentConsent?: boolean;
   phone: string;
   email: string;
   place: string;

@@ -283,18 +283,25 @@ test("customer reviews, contact details and media require independent approval",
     assert.equal((await request(queue+"/"+row.id,confirm,"PATCH",false)).status,401);
     assert.equal((await request(queue+"/"+row.id,confirm,"PATCH")).status,200);
     assert.equal((await content()).approvedReviews[0].name,submission.name);
+    assert.equal((await content()).approvedReviews[0].message,undefined);
+    const allowComment = {status:"approved",expected:"approved",confirmCommentPermission:true};
+    assert.equal((await request(queue+"/"+row.id,allowComment,"PATCH",false)).status,401);
+    assert.equal((await request(queue+"/"+row.id,allowComment,"PATCH")).status,200);
+    assert.equal((await content()).approvedReviews[0].message,submission.message);
     assert.equal((await decision("approved","rejected")).status,200);
     assert.equal((await getPublic()).status,404);
     assert.deepEqual((await content()).approvedReviews,[]);
     const name = "Rose <Lee> & Co";
-    assert.equal((await submit({name, nameConsent:true, media:[]})).status,201);
+    const message = "Smooth finish\n<em>Lovely</em> & bright";
+    assert.equal((await submit({name, message, nameConsent:true, commentConsent:true, media:[]})).status,201);
     assert.deepEqual((await content()).approvedReviews,[]);
     const [named] = await (await request(queue)).json();
     assert.equal((await request(queue+"/"+named.id,
       {expected:"pending",status:"approved"},"PATCH")).status,200);
-    assert.deepEqual((await content()).approvedReviews,[{name,rating:4,media:[]}]);
+    assert.deepEqual((await content()).approvedReviews,[{name,message,rating:4,media:[]}]);
     const page = await (await request("/attached-page")).text();
     assert.ok(page.includes("Rose &lt;Lee&gt; &amp; Co"));
+    assert.ok(page.includes("Smooth finish\n&lt;em&gt;Lovely&lt;/em&gt; &amp; bright"));
     for (const key of ["phone","email","place","message"])
       assert.ok(!page.includes(submission[key]));
   } finally { await server.dispose(); }

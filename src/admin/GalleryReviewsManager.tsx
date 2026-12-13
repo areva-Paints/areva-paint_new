@@ -39,10 +39,9 @@ export function GalleryReviewsManager({
     return () => controller.abort();
   }, [refresh, onPending]);
 
-  async function decide(row: Review, status: "approved" | "rejected") {
-    const confirmNamePermission = status === "approved" && row.status === "approved";
-    if (confirmNamePermission && !window.confirm(
-      "Has this customer given you permission to publish their name? Confirm to show it on the website.",
+  async function decide(row: Review, status: "approved" | "rejected", permission?: "name" | "comment") {
+    if (permission && !window.confirm(
+      `Has this customer given you permission to publish their ${permission}? Confirm to show it on the website.`,
     )) return;
     setBusy(true);
     setError("");
@@ -51,7 +50,11 @@ export function GalleryReviewsManager({
       const res = await fetch("/api/admin/reviews/" + row.id, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, expected: row.status, confirmNamePermission }),
+        body: JSON.stringify({
+          status, expected: row.status,
+          confirmNamePermission: permission === "name",
+          confirmCommentPermission: permission === "comment",
+        }),
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error || "Unable to update the review.");
@@ -60,9 +63,7 @@ export function GalleryReviewsManager({
       onPending(next.filter((item) => item.status === "pending").length);
       setNotice(
         status === "approved"
-          ? result.nameConsent
-            ? "The customer’s name, rating and media are now public."
-            : "Rating and media published. The name remains private until you confirm permission."
+          ? "Review published. Fields marked private remain hidden."
           : row.status === "approved"
             ? "Review removed from the website."
             : "Review rejected. It remains private.",
@@ -91,7 +92,7 @@ export function GalleryReviewsManager({
         </button>
       </div>
       <p>
-        Check each file for personal details before approval. The website shows ratings and media, plus names where permission has been given. Decisions take effect immediately.
+        Check comments and media for personal details before approval. Names and comments are public only with permission. Decisions take effect immediately.
       </p>
       <div className="rq-tabs">
         {(["pending", "approved", "rejected"] as const).map((status) => (
@@ -140,7 +141,9 @@ export function GalleryReviewsManager({
               </div>
             ))}
           </dl>
-          {row.message && <p>{row.message}</p>}
+          {row.message && (
+            <p><strong>{row.commentConsent ? "Public comment on approval" : "Private comment"}</strong><br />{row.message}</p>
+          )}
           <div className="rq-media">
             {row.media.map((file, i) => {
               const src = "/api/admin/reviews/media/" + file;
@@ -174,9 +177,15 @@ export function GalleryReviewsManager({
               <button
                 className="adm-secondary"
                 disabled={busy}
-                onClick={() => decide(row, "approved")}
+                onClick={() => decide(row, "approved", "name")}
               >
                 Confirm permission and show name
+              </button>
+            )}
+            {row.status === "approved" && row.message && !row.commentConsent && (
+              <button className="adm-secondary" disabled={busy}
+                onClick={() => decide(row, "approved", "comment")}>
+                Confirm permission and show comment
               </button>
             )}
             {row.status !== "approved" && (

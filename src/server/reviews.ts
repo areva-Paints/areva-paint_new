@@ -90,6 +90,7 @@ reviews.post(
         submitted: new Date().toISOString(),
         name,
         nameConsent: data.nameConsent === true,
+        commentConsent: data.commentConsent === true,
         place,
         email,
         phone,
@@ -142,14 +143,17 @@ reviewAdmin.patch("/:id", (req, res) => {
   const { status, expected } = req.body;
   if (!["approved", "rejected"].includes(status))
     return res.status(400).json({ error: "Choose Approve or Reject." });
-  // Older forms only requested permission for the rating and media.
+  // Older forms did not collect permission for every public field.
   const addName = req.body.confirmNamePermission === true &&
     status === "approved" && expected === "approved" && !item.nameConsent;
-  if (item.status !== expected || (status === expected && !addName))
+  const addComment = req.body.confirmCommentPermission === true &&
+    status === "approved" && expected === "approved" && !!item.message && !item.commentConsent;
+  if (item.status !== expected || (status === expected && !addName && !addComment))
     return res
       .status(409)
       .json({ error: "This review changed. Refresh the queue." });
   if (addName) item.nameConsent = true;
+  if (addComment) item.commentConsent = true;
   item.status = status;
   item.decided = new Date().toISOString();
   saveReviews(dataDir, rows);

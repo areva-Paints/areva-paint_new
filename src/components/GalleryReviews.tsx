@@ -24,7 +24,7 @@ export function GalleryReviews({
       </div>
       {reviews.length ? (
         <div className="gr-grid">
-          {reviews.map(({ name, rating, media }, i) => (
+          {reviews.map(({ name, message, rating, media }, i) => (
             <article className="gr-card" key={media[0] || i}>
               <h3 className="gr-name" dir="auto">{name || "Areva customer"}</h3>
               <div
@@ -37,6 +37,7 @@ export function GalleryReviews({
                 </span>{" "}
                 {rating}/5
               </div>
+              {message && <p className="gr-comment" dir="auto">{message}</p>}
               {media.map((src, index) =>
                 /\.(webm|mp4)$/.test(src) ? (
                   <video
