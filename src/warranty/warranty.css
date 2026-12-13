@@ -380,7 +380,6 @@
   justify-content: center;
 }
 /* Customer history remains readable on small screens and preserves long references. */
-.wr-entry-help { color: #766480; margin: 20px 0; }
 .wr-session-actions { display: flex; gap: 20px; flex-wrap: wrap; }
 .wr-history-heading, .wr-history-results-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
 .wr-history-heading { margin: 28px 0 20px; }

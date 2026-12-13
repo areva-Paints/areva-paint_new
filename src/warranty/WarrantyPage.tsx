@@ -488,27 +488,18 @@ export function WarrantyPage() {
                     <ArrowRight size={17} />
                   </button>
                 </form>
-                <p className="wr-entry-help">
-                  Check existing registrations or start a new one after entering
-                  the code.
-                </p>
-                <p className="wr-demo">
-                  {options?.otpMode === "disabled"
-                    ? "Mobile OTP delivery is not configured yet. Please try again later."
-                    : "Demo registration: a random six-digit code will appear on this page. No SMS or WhatsApp message will be sent."}
-                </p>
+                {options.otpMode === "disabled" && (
+                  <p className="wr-error" role="alert">
+                    Registration is unavailable. Please try again later.
+                  </p>
+                )}
               </div>
             )}
             {step === "otp" && (
               <div className="wr-verification wr-card">
-                <h2 ref={otpHeading} tabIndex={-1}>Enter the demo code</h2>
-                <p>
-                  Continue with mobile number <strong>{phone}</strong>.
-                </p>
+                <h2 ref={otpHeading} tabIndex={-1}>Enter the six-digit OTP</h2>
                 <p className="wr-demo" role="status" aria-live="polite">
-                  Demo OTP <strong data-demo-code>{demoCode}</strong>
-                  Expires in 5 minutes. No SMS is sent. This code does not verify
-                  ownership of the mobile number.
+                  <strong data-demo-code>{demoCode}</strong>
                 </p>
                 <form onSubmit={verify}>
                   <label className="wr-field">
@@ -536,7 +527,7 @@ export function WarrantyPage() {
                     disabled={busy || wait > 0}
                     onClick={() => void requestOtp()}
                   >
-                    {wait ? `Resend in ${wait}s` : "Request another demo code"}
+                    {wait ? `Resend in ${wait}s` : "Request another OTP"}
                   </button>
                   <button
                     type="button"
