@@ -449,6 +449,10 @@ npm run build
 npm prune --omit=dev
 ```
 
+The build creates the browser files in `dist/` and both protected download ZIPs in `artifacts/source/`. Keep the ZIPs outside the public web root. The backend needs the complete project, including `server.ts`, `src/`, `public/` and `assets/`. Serve the website and APIs from one Node process on `PORT` (default 3000). Mount persistent storage at `CONTENT_DATA_DIR` before accepting uploads.
+
+If startup reports a missing `./src/server/reviews` import, check [reviews.ts](src/server/reviews.ts), [review-store.ts](src/server/review-store.ts), [review-media.ts](src/server/review-media.ts) and [types.ts](src/reviews/types.ts) against the same Git commit. Run `npm run check:production` after pruning to verify startup and both authenticated downloads with disposable data.
+
 Set production environment values through the host/service. For a local production smoke run on Linux/macOS:
 
 ```bash
@@ -1653,6 +1657,8 @@ SQL counts were rechecked on 13 December 2026. Other results below describe the 
 Audit counts are point-in-time registry results. Re-run checks when changing dependencies, Node, database schema or hosting configuration. This review verified Linux and local SQL fixtures; it did not deploy to Render/VPS/Docker or inspect a live hosted database.
 
 ### Export the source for another environment
+
+The production build creates both archives. To regenerate them separately, run the following command from the project root.
 
 ```bash
 npm run package:source

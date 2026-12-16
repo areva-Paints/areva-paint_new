@@ -25,6 +25,7 @@ async function buildWindowsZip() {
     'server.ts',
     'index.html',
     'README.md',
+    'ADMIN.md',
     '.env.example',
     '.gitignore',
     'metadata.json',

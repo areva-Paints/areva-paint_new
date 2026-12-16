@@ -99,6 +99,22 @@ async function check() {
     assert.equal(content.status, 200);
     const snapshot = await content.json();
     assert.ok(snapshot.products.length > 0);
+    /* Verify the protected downloads include the backend files needed by the review routes. */
+    const JSZip = require("jszip");
+    for (const route of ["download", "download-code"]) {
+      const url = base + "/api/project/" + route;
+      assert.equal((await fetch(url)).status, 401);
+      const response = await fetch(url, { headers: { Cookie: cookie } });
+      assert.equal(response.status, 200, route);
+      const archive = await JSZip.loadAsync(await response.arrayBuffer());
+      for (const file of [
+        "server.ts", "src/server/reviews.ts", "src/server/review-store.ts",
+        "src/server/review-media.ts", "src/reviews/types.ts", "ADMIN.md",
+      ]) {
+        assert.ok(archive.file(file), route + " missing " + file);
+      }
+      assert.equal(archive.file(".env"), null);
+    }
     /* Generate real QR exports with production-only dependencies and open their public target. */
     const id = encodeURIComponent(snapshot.products[0].id);
     const productPage = await fetch(base + "/product/" + id);
@@ -127,7 +143,7 @@ async function check() {
       }
     }
     console.log(
-      "Pruned production startup passed: public/admin/warranty/product HTML, protected admin content and PNG/SVG QR exports.",
+      "Pruned production startup passed: public/admin/warranty/product HTML, protected admin content, both source ZIPs and PNG/SVG QR exports.",
     );
   } finally {
     /* Stop the child before deleting its private store, including failed starts. */
