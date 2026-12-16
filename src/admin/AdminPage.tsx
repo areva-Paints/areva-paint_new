@@ -233,6 +233,8 @@ export function AdminPage() {
     ),
     [isNew, setIsNew] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  /* An audit date describes a previous save. Track staged product edits separately. */
+  const [draftProductIds, setDraftProductIds] = useState<Set<string>>(() => new Set());
   const [qrProduct, setQrProduct] = useState<Product | null>(null);
   const [productTerms, setProductTerms] = useState<
     CertificationDocument[] | null
@@ -251,6 +253,7 @@ export function AdminPage() {
     setAuthenticated(false);
     setDirty(false);
     setContent(null);
+    setDraftProductIds(new Set());
     setActivity(null);
     setCurrentAdmin(null);
     setSessionTiming(null);
@@ -313,6 +316,12 @@ export function AdminPage() {
       dialogRef.current?.querySelector<HTMLInputElement>("input")?.focus();
     } else dialogRef.current?.close();
   }, [!!editor]);
+  /* Keep failed saves visible even when the product form is taller than the screen. */
+  useEffect(() => {
+    if (tab === "products" && editor && error && !busy && !uploading) {
+      dialogRef.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
+    }
+  }, [tab, editor?.id, error, busy, uploading]);
   /* Stage a complete content draft and mark it as unsaved. */
   function update(c: SiteContent) {
     setContent(c);
@@ -356,6 +365,7 @@ export function AdminPage() {
       });
       if (epoch !== authEpoch.current) return false;
       setContent(c);
+      setDraftProductIds(new Set());
       setDirty(false);
       setNotice("Changes saved. Your website is up to date.");
       try {
@@ -439,8 +449,7 @@ export function AdminPage() {
       });
   }
   /* Validate the modal draft, then stage it or persist the next revision using the selected submit action. */
-  async function apply(e: React.FormEvent) {
-    e.preventDefault();
+  async function apply(publish: boolean) {
     if (
       !content ||
       !editor ||
@@ -453,9 +462,6 @@ export function AdminPage() {
       tab === "users"
     )
       return;
-    const publish =
-      (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ===
-      "publish";
     if ("image" in editor) {
       setUploading(true);
       setError("");
@@ -486,6 +492,9 @@ export function AdminPage() {
       if (await persist(next)) setEditor(null);
     } else {
       update(next);
+      if (tab === "products") {
+        setDraftProductIds((ids) => new Set(ids).add(entry.id));
+      }
       setEditor(null);
     }
   }
@@ -1110,7 +1119,13 @@ export function AdminPage() {
                                   <small>
                                     {tab === "dealers" ? d.address : p.tagline}
                                   </small>
-                                  <AdminUpdated section={tab} id={item.id} />
+                                  {tab === "products" && draftProductIds.has(item.id) ? (
+                                    <small className="adm-updated">
+                                      Unsaved draft · Select Save changes
+                                    </small>
+                                  ) : (
+                                    <AdminUpdated section={tab} id={item.id} />
+                                  )}
                                 </div>
                               </div>
                             </td>
@@ -1240,11 +1255,17 @@ export function AdminPage() {
         className="adm-dialog"
         ref={dialogRef}
         onCancel={(e) => {
-          if (uploading) e.preventDefault();
+          if (uploading || busy) e.preventDefault();
           else setEditor(null);
         }}
       >
-        <form onSubmit={apply}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const button = (event.nativeEvent as SubmitEvent).submitter;
+            void apply(tab === "products" || button?.getAttribute("value") === "publish");
+          }}
+        >
           <div className="adm-dialog-heading">
             <div>
               <span className="adm-eyebrow">
@@ -1262,7 +1283,7 @@ export function AdminPage() {
               type="button"
               className="adm-close"
               aria-label="Close editor"
-              disabled={uploading}
+              disabled={uploading || busy}
               onClick={() => setEditor(null)}
             >
               <X />
@@ -1501,21 +1522,24 @@ export function AdminPage() {
             <button
               type="button"
               className="adm-secondary"
-              disabled={uploading}
+              disabled={uploading || busy}
               onClick={() => setEditor(null)}
             >
               Cancel
             </button>
-            {tab === "landingImages" ? (
+            {tab === "landingImages" || tab === "products" ? (
               <>
                 <button
                   className="adm-secondary"
-                  type="submit"
+                  type={tab === "products" ? "button" : "submit"}
                   name="action"
                   value="workspace"
                   disabled={uploading || busy}
+                  onClick={tab === "products" ? (event) => {
+                    if (event.currentTarget.form?.reportValidity()) void apply(false);
+                  } : undefined}
                 >
-                  Apply to workspace
+                  {tab === "products" ? "Keep in workspace only" : "Apply to workspace"}
                 </button>
                 <button
                   className="adm-primary"
@@ -1529,7 +1553,11 @@ export function AdminPage() {
                     ? "Checking image…"
                     : busy
                       ? "Saving…"
-                      : "Save to website"}
+                      : tab === "products"
+                        ? dirty
+                          ? "Save all changes to website"
+                          : "Save product to website"
+                        : "Save to website"}
                 </button>
               </>
             ) : (
