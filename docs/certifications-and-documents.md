@@ -8,7 +8,7 @@ Upload up to five PDF attachments per card, at most 5 MiB each, and give each do
 
 Search by heading, description, issuer, reference, attachment label or linked product, and filter by document type. Edit existing cards, use the arrows to change website order, or remove a card. Reordering and removal require the usual **Save changes** button. Uploads, creation, updates, ordering and deletion appear in **Activity history → Certifications and documents**.
 
-The existing **Documents** navigation opens the public cards at `#certs`. Both the embedded reference website and React Studio use the same renderer and data. Cards show their label, heading, description, optional issuer/reference/dates, product names and PDF downloads. Associated products also show document downloads in their detail view. Company-wide documents appear in the main section only. Cards use white rounded surfaces, a gold top border and purple text, with four columns on large screens and fewer columns on small screens.
+The public **Certifications and documents** section at `#certs` displays every published Certification PDF in full, one page after another, in admin order. There are no download or viewer buttons on those certificates. The PDFs remain public files. Other document types such as test reports keep their download links. Warranty cards are excluded from this section and remain available under Terms and conditions. Product detail links and admin controls are unchanged.
 
 ## Storage, compatibility and guardrails
 

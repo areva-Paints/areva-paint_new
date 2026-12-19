@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ProductDocumentDownloads } from "../src/components/CertificationCards.tsx";
+import { CertificationsSection, ProductDocumentDownloads } from "../src/components/CertificationCards.tsx";
 import {
   catalogSpecificationUrl,
   isWarrantyCard,
@@ -76,4 +76,30 @@ test("the specifications view hides the warranty heading and link but keeps link
   assert.match(render(false), /Warranty terms and conditions/);
   content.certifications.pop();
   assert.equal(render(true), "");
+});
+
+test("the public certificate section shows every certificate inline and keeps warranty terms separate", () => {
+  const certificate = {
+    ...literature, type: "certification", id: "cert", title: "Membership",
+    attachments: [
+      { id: "a", label: "First", url: "/uploads/a.pdf" },
+      { id: "b", label: "Second", url: "/uploads/b.pdf" },
+    ],
+  };
+  const content = { products: [], certifications: [
+    { ...literature, id: "terms" },
+    { ...literature, id: "legacy", type: "other" },
+    { ...certificate, id: "draft", published: false, title: "Hidden certificate" },
+    certificate,
+    { ...certificate, id: "second", title: "Second certificate", attachments: [certificate.attachments[1]] },
+  ] };
+  const render = () => renderToStaticMarkup(createElement(CertificationsSection, { content }));
+  const html = render();
+  assert.doesNotMatch(html, /Warranty terms|terms\.pdf|category\.pdf|Hidden certificate|View PDF|download|<a /i);
+  assert.equal(html.match(/<areva-certificate /g)?.length, 3);
+  assert.match(html, /data-src="\/uploads\/a.pdf".*data-src="\/uploads\/b.pdf".*Second certificate/);
+  content.certifications.push({ ...certificate, id: "report", type: "test_report", title: "Test report" });
+  assert.match(render(), /download="First.pdf"/);
+  content.certifications = [literature];
+  assert.match(render(), /Documents will appear here/);
 });

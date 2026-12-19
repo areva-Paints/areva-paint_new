@@ -177,3 +177,56 @@
     width: 90%;
   }
 }
+
+/* The reference layout already supplies a page title in its banner. */
+#certs[data-ref-view] .cd-wrap > :is(.cd-title, .cd-intro) {
+  display: none;
+}
+.cd-grid .cd-certificate {
+  grid-column: 1 / -1;
+  width: min(100%, 1080px);
+  justify-self: center;
+  box-sizing: border-box;
+  padding: clamp(12px, 2.2vw, 28px);
+  gap: 8px;
+}
+.cd-certificate .cd-previews {
+  order: -1;
+  margin-bottom: 14px;
+}
+.cd-previews figure {
+  margin: 0;
+}
+.cd-previews, areva-certificate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+areva-certificate {
+  min-height: 80px;
+}
+areva-certificate canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 1px 9px #34124c1a;
+}
+areva-certificate p {
+  text-align: center;
+  align-self: center;
+  color: #63526e;
+}
+areva-certificate button {
+  color: #641e91;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cd-certificate .cd-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+/* Keep the floating launcher clear of certificate pages on narrow screens. */
+body:has(#certs[data-ref-view]:not([hidden]) .cd-certificate) #colorGameLauncher {
+  display: none;
+}

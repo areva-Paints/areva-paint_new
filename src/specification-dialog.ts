@@ -2,6 +2,8 @@
  * Both catalogues replace their product cards when the category changes. Delegate only
  * the PDF buttons. The original photo dialog handles other products.
  */
+import "./certificate-preview";
+
 if (typeof document !== "undefined") {
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;

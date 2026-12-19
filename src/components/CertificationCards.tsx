@@ -58,7 +58,7 @@ export function CertificationsSection({
   content: Content | null;
 }) {
   const items = (content?.certifications ?? []).filter(
-    (item) => item.published,
+    (item) => item.published && !isWarrantyCard(item),
   );
   return (
     <section id="certs" className="cd-section" aria-labelledby="cd-title">
@@ -67,7 +67,7 @@ export function CertificationsSection({
           Certifications and documents
         </h2>
         <p className="cd-intro">
-          Certificates, test reports and downloads, linked to each product.
+          View published certificates, test reports and technical documents.
         </p>
         {items.length ? (
           <div className="cd-grid">
@@ -79,7 +79,7 @@ export function CertificationsSection({
                 item.categoryIds?.includes(category.id),
               );
               return (
-                <article key={item.id} className="cd-card">
+                <article key={item.id} className={item.type === "certification" ? "cd-card cd-certificate" : "cd-card"}>
                   <span className="cd-label">
                     {item.label || DOCUMENT_TYPES[item.type]}
                   </span>
@@ -133,7 +133,18 @@ export function CertificationsSection({
                       ].join(", ")}
                     </p>
                   )}
-                  <Attachments item={item} />
+                  {item.type === "certification" ? (
+                    <div className="cd-previews">
+                      {item.attachments.map((file) => (
+                        <figure key={file.id + file.url} aria-label={file.label}>
+                          {React.createElement("areva-certificate", {
+                            "data-src": file.url,
+                            "aria-label": item.title + " — " + file.label,
+                          })}
+                        </figure>
+                      ))}
+                    </div>
+                  ) : <Attachments item={item} />}
                 </article>
               );
             })}

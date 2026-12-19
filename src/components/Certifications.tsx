@@ -1,6 +1,7 @@
 /*
  * Connect the public certifications section to CMS content and its shared card renderer.
  */
+import "../certificate-preview";
 import React from "react";
 import { useSiteContent } from "../admin/ContentContext";
 import { contentUrl } from "../site-content";
