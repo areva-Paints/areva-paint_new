@@ -286,7 +286,7 @@ export function CertificationsManager({
         </Field>
       </div>
       <p className="adm-muted">
-        Cards appear in the website’s Certifications and documents section.
+        Cards appear in the website’s Certifications & Compliance section.
         Linked products also show their PDF downloads. After reordering or
         removing a card, use Save changes.
       </p>

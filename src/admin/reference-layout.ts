@@ -115,8 +115,8 @@ export function referenceLayout(html: string, content: SiteContent) {
     ],
     [
       "certs",
-      "Certifications and documents",
-      "Certifications and documents",
+      "Certifications & Compliance",
+      "Certifications & Compliance",
       "Browse product information, technical documents and certification details.",
     ],
     [
@@ -130,7 +130,7 @@ export function referenceLayout(html: string, content: SiteContent) {
     html = html.replace(
       new RegExp(`(<section id="${id}"[^>]*>)`),
       (opening) =>
-        `${opening.slice(0, -1)} data-ref-view="${id}">${id === "products" ? "<div data-ref-category-hero hidden></div>" : ""}<div class="ref-page-banner"><div class="wrap"><span class="ref-eyebrow">HOME / ${eyebrow.toUpperCase()}</span><h1>${title}${accent ? `<em>${accent}</em>` : ""}</h1><p>${copy}</p></div></div>`,
+        `${opening.slice(0, -1)} data-ref-view="${id}">${id === "products" ? "<div data-ref-category-hero hidden></div>" : ""}<div class="ref-page-banner"><div class="wrap"><span class="ref-eyebrow">HOME / ${escapeHtml(eyebrow.toUpperCase())}</span><h1>${escapeHtml(title)}${accent ? `<em>${accent}</em>` : ""}</h1><p>${copy}</p></div></div>`,
     );
   }
   const documents = content.products.map((product) =>

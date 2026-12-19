@@ -229,7 +229,7 @@ test("CMS text cannot collide with HTML/JavaScript template rewrite anchors", as
     assert.ok(code.includes("const REFERENCE_PRODUCT_HEADER_HTML="));
     assert.ok(code.includes("window.arevaProductCategories="));
     assert.ok(code.includes(productName));
-    assert.ok(html.includes("HOME / CERTIFICATIONS AND DOCUMENTS"));
+    assert.ok(html.includes("HOME / CERTIFICATIONS &amp; COMPLIANCE</span><h1>Certifications &amp; Compliance</h1>"));
   } finally {
     await server.dispose();
   }

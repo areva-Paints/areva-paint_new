@@ -79,7 +79,7 @@ export const Footer: React.FC<FooterProps> = ({
               </li>
               <li><a href="#gallery" className="hover:text-white transition-colors">Project gallery</a></li>
               <li><a href="#about" className="hover:text-white transition-colors">About Areva</a></li>
-              <li><a href="#certs" className="hover:text-white transition-colors">Certifications and documents</a></li>
+              <li><a href="#certs" className="hover:text-white transition-colors">Certifications & Compliance</a></li>
               <li>
                 <a href="#dealers" className="hover:text-white transition-colors">
                   Authorized Depot Stockists

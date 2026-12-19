@@ -68,7 +68,7 @@ export function CertificationsSection({
     <section id="certs" className="cd-section" aria-labelledby="cd-title">
       <div className="cd-wrap">
         <h2 id="cd-title" className="cd-title">
-          Certifications and documents
+          Certifications & Compliance
         </h2>
         <p className="cd-intro">
           View published certificates, test reports and technical documents.

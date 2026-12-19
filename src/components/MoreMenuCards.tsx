@@ -26,7 +26,7 @@ const links = [
     image: "/assets/images/more/dealers.webp",
   },
   {
-    title: "Certifications and documents",
+    title: "Certifications & Compliance",
     description: "Browse certificates, reports and product data sheets.",
     href: "#certs",
     view: undefined,
