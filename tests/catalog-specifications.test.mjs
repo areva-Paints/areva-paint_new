@@ -96,6 +96,8 @@ test("the public certificate section shows every certificate inline and keeps wa
   const render = () => renderToStaticMarkup(createElement(CertificationsSection, { content }));
   const html = render();
   assert.doesNotMatch(html, /Warranty terms|terms\.pdf|category\.pdf|Hidden certificate|View PDF|download|<a /i);
+  assert.equal(html.match(/class="cd-card cd-certificate"/g)?.length, 3);
+  assert.match(html, /<h3>Membership<.h3><p class="cd-description">.*?<areva-certificate /s);
   assert.equal(html.match(/<areva-certificate /g)?.length, 3);
   assert.match(html, /data-src="\/uploads\/a.pdf".*data-src="\/uploads\/b.pdf".*Second certificate/);
   content.certifications.push({ ...certificate, id: "report", type: "test_report", title: "Test report" });

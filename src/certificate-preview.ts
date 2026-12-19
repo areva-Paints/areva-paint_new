@@ -12,6 +12,44 @@ if (typeof customElements !== "undefined" && !customElements.get("areva-certific
   customElements.define("areva-certificate", class extends HTMLElement {
     private controller?: AbortController;
 
+    private openViewer(url: string) {
+      const label = this.getAttribute("aria-label") || "Certificate";
+      const dialog = document.createElement("dialog");
+      dialog.className = "cd-viewer";
+      dialog.setAttribute("aria-label", label);
+      const bar = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = label;
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "Close ×";
+      close.onclick = () => dialog.close();
+      const zoom = document.createElement("button");
+      zoom.type = "button";
+      zoom.textContent = "Zoom in";
+      zoom.onclick = () => {
+        const enlarged = pages.classList.toggle("cd-zoomed");
+        zoom.textContent = enlarged ? "Fit page" : "Zoom in";
+      };
+      bar.append(title, zoom, close);
+      const pages = document.createElement("areva-certificate");
+      pages.dataset.full = "";
+      pages.dataset.src = url;
+      pages.setAttribute("aria-label", label);
+      dialog.append(bar, pages);
+      dialog.onclick = (event) => {
+        if (event.target === dialog) dialog.close();
+      };
+      const cleanup = () => dialog.remove();
+      this.controller?.signal.addEventListener("abort", cleanup, { once: true });
+      dialog.onclose = () => {
+        this.controller?.signal.removeEventListener("abort", cleanup);
+        cleanup();
+      };
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+
     connectedCallback() {
       const url = this.dataset.src;
       if (!url) return;
@@ -71,7 +109,18 @@ if (typeof customElements !== "undefined" && !customElements.get("areva-certific
         }, { rootMargin: "650px" });
         signal.addEventListener("abort", () => observer.disconnect(), { once: true });
         status.remove();
-        for (let index = 1; index <= pdf.numPages; index++) {
+        const full = this.hasAttribute("data-full");
+        if (!full) {
+          const expand = document.createElement("button");
+          expand.type = "button";
+          expand.className = "cd-expand";
+          expand.setAttribute("aria-haspopup", "dialog");
+          expand.setAttribute("aria-label", "Enlarge " + this.getAttribute("aria-label"));
+          expand.textContent = pdf.numPages > 1 ? "Enlarge · " + pdf.numPages + " pages" : "Enlarge";
+          expand.onclick = () => this.openViewer(url);
+          this.append(expand);
+        }
+        for (let index = 1; index <= (full ? pdf.numPages : 1); index++) {
           const slot = document.createElement("div");
           slot.dataset.page = String(index);
           slot.style.aspectRatio = rotation ? first.height + "/" + first.width : first.width + "/" + first.height;
@@ -89,7 +138,9 @@ if (typeof customElements !== "undefined" && !customElements.get("areva-certific
       const angle = (page.rotate + rotation) % 360;
       const { width, height } = page.getViewport({ scale: 1, rotation: angle });
       canvas.parentElement!.style.aspectRatio = width + "/" + height;
-      const scale = Math.min(2100 / width, 3000 / height, Math.sqrt(4e6 / (width * height)));
+      const scale = this.hasAttribute("data-full")
+        ? Math.min(2100 / width, 3000 / height, Math.sqrt(4e6 / (width * height)))
+        : Math.min(960 / width, 800 / height);
       const viewport = page.getViewport({ scale, rotation: angle });
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);

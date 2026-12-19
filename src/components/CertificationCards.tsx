@@ -59,6 +59,10 @@ export function CertificationsSection({
 }) {
   const items = (content?.certifications ?? []).filter(
     (item) => item.published && !isWarrantyCard(item),
+  ).flatMap((item) =>
+    item.type === "certification" && item.attachments.length > 1
+      ? item.attachments.map((file) => ({ ...item, attachments: [file] }))
+      : [item],
   );
   return (
     <section id="certs" className="cd-section" aria-labelledby="cd-title">
@@ -79,7 +83,7 @@ export function CertificationsSection({
                 item.categoryIds?.includes(category.id),
               );
               return (
-                <article key={item.id} className={item.type === "certification" ? "cd-card cd-certificate" : "cd-card"}>
+                <article key={item.id + ":" + (item.attachments[0]?.id ?? "")} className={item.type === "certification" ? "cd-card cd-certificate" : "cd-card"}>
                   <span className="cd-label">
                     {item.label || DOCUMENT_TYPES[item.type]}
                   </span>
