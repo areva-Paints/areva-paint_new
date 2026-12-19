@@ -9,6 +9,7 @@ import { publicSiteOrigin } from "./src/data/productLinks";
 import { reviews, reviewAdmin } from "./src/server/reviews";
 import { warrantyRouter, warrantyAdminRouter } from "./src/server/warranty";
 import {
+  uploadSlots,
   securityHeaders,
   publicCors,
   sensitiveRequestGuard,
@@ -57,7 +58,7 @@ app.use("/api/admin", sensitiveRequestGuard, (req, res, next) => {
     return next();
   return requireAdmin(req, res, next);
 });
-app.use("/api/auth", sensitiveRequestGuard);
+app.use(["/api/auth", "/api/enquiries"], sensitiveRequestGuard);
 app.post(["/api/admin/login", "/api/auth/login"], rateLimit(60, 60000));
 app.use("/api/project", requireAdmin);
 // Protect every archive location, including copies in dist and encoded paths.
@@ -86,21 +87,24 @@ app.use(
   ],
   publicCors,
 );
+const adminUploadSlot = uploadSlots(2);
 // A 25 MiB image needs roughly 33.4 MiB when encoded as JSON/base64.
 app.use(
   "/api/admin/upload",
   rateLimit(30, 60000),
-  express.json({ limit: "36mb" }),
+  adminUploadSlot,
+  express.json({ inflate: false, limit: "36mb" }),
 );
 app.use(
   "/api/admin/pdf-upload",
   rateLimit(30, 60000),
-  express.json({ limit: "8mb" }),
+  adminUploadSlot,
+  express.json({ inflate: false, limit: "8mb" }),
 );
 app.use("/api/reviews", reviews);
 app.use("/api/warranty", warrantyRouter);
-app.use("/api/admin/content", express.json({ limit: "10mb" }));
-app.use("/api", express.json({ limit: "64kb" }));
+app.use("/api/admin/content", adminUploadSlot, express.json({ inflate: false, limit: "10mb" }));
+app.use("/api", express.json({ inflate: false, limit: "64kb" }));
 app.use("/api", (req, res, next) => {
   if (
     !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
@@ -598,9 +602,11 @@ async function startServer() {
   }
 
   app.use(errorHandler);
-  const server = app.listen(PORT, "0.0.0.0", () => {
+  // Vite exposes development sources. Keep it local unless explicitly enabled.
+  const host = isProd || process.env.DEV_NETWORK_ACCESS === "true" ? "0.0.0.0" : "127.0.0.1";
+  const server = app.listen(PORT, host, () => {
     console.log(
-      `[Areva Server] Full-Stack application listening on http://0.0.0.0:${PORT}`,
+      `[Areva Server] Full-Stack application listening on http://${host}:${PORT}`,
     );
   });
   server.requestTimeout = 120000;

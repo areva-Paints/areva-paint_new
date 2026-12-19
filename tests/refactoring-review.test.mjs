@@ -73,7 +73,7 @@ test("private storage resolves symlinked ancestors and rejects public upload ali
         application,
       ),
     );
-    for (const folder of ["public", "dist", "src"]) {
+    for (const folder of ["public", "dist", "src", "docs", "assets", "tests", "database", "scripts", "artifacts"]) {
       assert.throws(
         () =>
           assertPrivateDataDirectory(
@@ -105,6 +105,12 @@ test("private storage resolves symlinked ancestors and rejects public upload ali
       /Public upload storage/,
     );
     fs.unlinkSync(path.join(privateDirectory, "uploads"));
+    for (const folder of ["review-media", "warranty-receipts", "warranty-site-photos"]) {
+      const link = path.join(privateDirectory, folder);
+      fs.symlinkSync(path.join(application, "public"), link);
+      assert.throws(() => assertPrivateDataDirectory(privateDirectory, application), /Private media/);
+      fs.unlinkSync(link);
+    }
     const file = path.join(root, "not-a-directory");
     fs.writeFileSync(file, "data");
     assert.throws(

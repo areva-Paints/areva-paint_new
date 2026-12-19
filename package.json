@@ -5,13 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && node scripts/pack_windows_zip.cjs",
-    "start": "tsx server.ts",
+    "build": "node --import tsx scripts/check-storage.mjs && vite build && node scripts/pack_windows_zip.cjs",
+    "start": "node --import tsx scripts/start-production.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "check:production": "node scripts/check_production_start.cjs",
-    "package:source": "node scripts/pack_windows_zip.cjs",
+    "package:source": "node --import tsx scripts/check-storage.mjs && node scripts/pack_windows_zip.cjs",
     "test": "node --import tsx --test --test-concurrency=1 tests/*.test.mjs"
   },
   "dependencies": {

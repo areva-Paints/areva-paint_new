@@ -9,7 +9,8 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import net from "node:net";
-import { rateLimit } from "../src/server/security.ts";
+import { EventEmitter } from "node:events";
+import { uploadSlots, rateLimit } from "../src/server/security.ts";
 import { escapeMarkup } from "../src/data/safeMarkup.ts";
 
 const freePort = () =>
@@ -92,6 +93,12 @@ test("security boundaries, validation, private persistence, quotas and productio
       401,
       "Authenticate before parsing upload bodies",
     );
+    assert.equal((await req("/api/enquiries", "POST", {}, {
+      "Sec-Fetch-Site": "same-site",
+    })).status, 403);
+    assert.equal((await req("/api/calculator/estimate", "POST", {}, {
+      "Content-Encoding": "gzip",
+    })).status, 415);
     const health = await req("/api/health");
     assert.equal(health.headers.get("x-powered-by"), null);
     assert.equal(health.headers.get("x-content-type-options"), "nosniff");
@@ -204,6 +211,7 @@ test("security boundaries, validation, private persistence, quotas and productio
     );
     const login = await req("/api/admin/login", "POST", { password });
     assert.equal(login.status, 200);
+    assert.match(login.headers.get("set-cookie"), /; Secure(?:;|$)/);
     cookie = login.headers.get("set-cookie").split(";")[0];
     /* Export setup sources, but never descend into hidden operator directories. */
     const hiddenSource = await mkdtemp(
@@ -356,6 +364,31 @@ test("security boundaries, validation, private persistence, quotas and productio
   }
 });
 
+test("upload slots enforce a shared bound and release on disconnect", () => {
+  const guard = uploadSlots(1);
+  const first = new EventEmitter();
+  const second = new EventEmitter();
+  const req = { is: () => true };
+  let accepted = 0;
+  const next = () => { accepted++; };
+  guard(req, first, next);
+  guard(req, {
+    setHeader: (name, seconds) => {
+      assert.equal(name, "Retry-After");
+      assert.ok(Number(seconds) > 0);
+    },
+    status: (code) => {
+      assert.equal(code, 503);
+      return { json() {} };
+    },
+  }, next);
+  assert.equal(accepted, 1);
+  first.emit("close");
+  guard(req, second, next);
+  assert.equal(accepted, 2);
+  second.emit("close");
+});
+
 test("rate limiter expires bounded windows and fails closed at capacity", () => {
   const original = Date.now;
   let now = 1000;
@@ -421,6 +454,8 @@ test("source packaging stays outside public and excludes hidden files, ZIPs and 
     );
     await writeFile(path.join(dir, "public", "image.png"), "public fixture");
     await writeFile(path.join(dir, "public", ".env"), "PRIVATE_TEST_SECRET");
+    for (const file of ["private.env", "server.PEM", "backup.sqlite3", "signing.key"])
+      await writeFile(path.join(dir, "scripts", file), "PRIVATE_TEST_SECRET");
     await writeFile(path.join(dir, "private.env"), "PRIVATE_TEST_SECRET");
     await symlink(path.join(dir, "private.env"), path.join(dir, "README.md"));
     await writeFile(path.join(dir, "public", "old.zip"), "OLD_SOURCE_ZIP");
@@ -450,6 +485,8 @@ test("source packaging stays outside public and excludes hidden files, ZIPs and 
       assert.ok(zip.file("src/main.ts"));
       assert.ok(zip.file("public/image.png"));
       assert.equal(zip.file("public/.env"), null);
+      for (const file of ["private.env", "server.PEM", "backup.sqlite3", "signing.key"])
+        assert.equal(zip.file("scripts/" + file), null);
       assert.equal(zip.file("public/linked.txt"), null);
       assert.equal(zip.file("public/old.zip"), null);
       assert.equal(zip.file("docs/old.ZIP"), null);

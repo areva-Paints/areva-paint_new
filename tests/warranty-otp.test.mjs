@@ -101,6 +101,7 @@ test("demo OTP API changes the code on resend, consumes it once and enforces exp
       mobileVerified: false,
     });
     assert.match(accepted.headers.get("set-cookie"), /HttpOnly/);
+    assert.match(accepted.headers.get("set-cookie"), /; Secure(?:;|$)/);
     assert.equal(
       (await verify(second)).status,
       400,

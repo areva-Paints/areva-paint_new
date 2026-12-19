@@ -8,7 +8,7 @@ import express from "express";
 import { dataDir, readContent } from "../admin/content-store";
 import { loadReviews, saveReviews } from "./review-store";
 import { reviewFiles } from "./review-media";
-import { publicCors, rateLimit, sensitiveRequestGuard } from "./security";
+import { publicCors, publicUploadSlot, rateLimit, sensitiveRequestGuard } from "./security";
 import { writePrivateUpload } from "./storage";
 import { uploadBudgetBytes, uploadedBytes } from "./upload-files";
 import type { Review } from "../reviews/types";
@@ -19,26 +19,12 @@ export const reviewAdmin = express.Router();
 const field = (value: unknown, max: number) =>
   typeof value === "string" && value.length <= max ? value.trim() : "";
 
-// Bound simultaneous JSON bodies and media processing on a small service.
-let processing = 0;
-const limitUploads: express.RequestHandler = (_req, res, next) => {
-  if (processing >= 2)
-    return res
-      .status(503)
-      .json({ error: "Uploads are busy. Please try again shortly." });
-  processing++;
-  res.once("close", () => {
-    processing--;
-  });
-  next();
-};
-
 reviews.post(
   "/",
   sensitiveRequestGuard,
   rateLimit(5, 15 * 60000),
-  limitUploads,
-  express.json({ limit: "28mb" }),
+  publicUploadSlot,
+  express.json({ inflate: false, limit: "28mb" }),
   async (req, res, next) => {
     try {
       const data = req.body ?? {};

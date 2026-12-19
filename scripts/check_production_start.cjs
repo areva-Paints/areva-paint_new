@@ -46,11 +46,11 @@ async function check() {
     const port = await availablePort();
     const base = `http://127.0.0.1:${port}`;
     const password = crypto.randomBytes(24).toString("hex");
-    server = spawn(process.execPath, ["--import", "tsx", "server.ts"], {
+    server = spawn(process.execPath, ["--import", "tsx", "scripts/start-production.mjs"], {
       cwd: path.resolve(__dirname, ".."),
       env: {
         ...process.env,
-        NODE_ENV: "production",
+        NODE_ENV: "development",
         PORT: String(port),
         CONTENT_DATA_DIR: dir,
         ADMIN_USERNAME: "review-admin",
@@ -92,6 +92,7 @@ async function check() {
       body: JSON.stringify({ username: "review-admin", password }),
     });
     assert.equal(login.status, 200);
+    assert.match(login.headers.get("set-cookie"), /; Secure(?:;|$)/i);
     const cookie = login.headers.get("set-cookie").split(";")[0];
     const content = await fetch(base + "/api/admin/content", {
       headers: { Cookie: cookie },

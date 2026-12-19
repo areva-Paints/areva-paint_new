@@ -411,15 +411,21 @@ when you deliberately need to remove an old client build.
 
 ## 6. Environment variables
 
+Use HTTPS for all production traffic. Production sessions require secure cookies even behind a proxy. Set `TRUST_PROXY_HOPS` to the number of trusted reverse proxies and restrict direct access to the application port. Keep the development server local. Set `DEV_NETWORK_ACCESS=true` only on an isolated development network.
+
+Keep `CONTENT_DATA_DIR` on private persistent storage outside the deployment tree. The build and source packaging commands check storage paths before copying files. Keep the default local `.local/content` directory out of container images and Git. Back up the data directory and verify restores before replacing a service.
+
+Send uncompressed JSON to the API. Enquiry submissions must come from the same origin as the API. Large uploads have two shared public slots and two separate admin slots per server. If the server returns HTTP 503 with Retry-After, wait before retrying.
+
 Start from [.env.example](.env.example). In production use the provider's environment settings or a private service environment file. Variables prefixed `VITE_` are public build-time values and must never contain passwords, tokens or database credentials.
 
 | Variable              | Default / example                                             | Meaning                                                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                | `3000`; platform-supplied on Render                           | Express listening port; server binds `0.0.0.0`.                                                                                                                                                            |
-| `NODE_ENV`            | `development` locally; **`production`** on deployed instances | Exact `production` selects `dist` serving; other values use development Vite middleware.                                                                                                                   |
+| `PORT`                | `3000`; platform-supplied on Render                           | Production binds `0.0.0.0`. Development defaults to `127.0.0.1`.                                                                                                                                                            |
+| `NODE_ENV`            | `development` locally; **`production`** on deployed instances | `npm start` forces production. Direct server launches require explicit `production` to serve dist.                                                                                                                   |
 | `ADMIN_USERNAME`      | `admin`                                                       | Configured recovery-admin login name.                                                                                                                                                                      |
 | `ADMIN_PASSWORD`      | No usable default                                             | Private recovery-admin password, at least 12 characters. Set this before admin sign-in.                                                                                                                    |
-| `ADMIN_TEST_LOGIN`    | `false`                                                       | Development-only testing fallback; ignored in production. Keep false for normal installs.                                                                                                                  |
+| `ADMIN_TEST_LOGIN`    | `false`                                                       | Local development only. Disabled in production and with DEV_NETWORK_ACCESS=true. Keep false for normal installs.                                                                                                                  |
 | `CONTENT_DATA_DIR`    | `.local/content` resolved from the working directory          | Private persistent JSON/upload root. Use an absolute mounted path in production.                                                                                                                           |
 | `TRUST_PROXY_HOPS`    | `0` for direct access; `1` for the Render proxy               | Number of trusted reverse-proxy hops. Match the deployment so Express recognizes HTTPS/cookies correctly.                                                                                                  |
 | `PUBLIC_SITE_ORIGINS` | Comma-separated exact HTTP(S) origins                         | Additional origins allowed for selected public reads/embedding. Use origins without paths/trailing slash, e.g. `https://www.example.com`. The two legacy Render origins are also built into the allowlist. |
@@ -470,7 +476,7 @@ Then check `/api/health`, `/`, `/admin`, `/warranty` and `/attached-page` on the
 
 Important deployment details:
 
-- `npm start` runs `tsx server.ts`. Vite produces the browser build; it does not compile a standalone backend into `dist/`.
+- `npm start` runs `scripts/start-production.mjs` using Node and tsx. It sets production mode before loading server.ts. Vite produces the browser build; it does not compile a standalone backend into `dist/`.
 - Keep `server.ts`, `src/`, `public/`, `assets/fonts/`, `dist/`, the npm manifests/lockfile and runtime configuration together. Model/runtime assets and font licenses must travel with them.
 - Install build/test dependencies before building. After pruning, start with `NODE_ENV=production`; development startup requires Vite, which has been removed.
 - `npm run preview` is a Vite client preview, not the complete Express API service.
@@ -522,7 +528,7 @@ Use the same install/build/prune/start sequence, an absolute private data direct
 /etc/areva/areva.env        Private service environment file
 ```
 
-The service user must own/read/write the data directory; keep it outside `public`, `dist` and `src`, including symlink targets. The application rejects exposed data locations. Set `CONTENT_DATA_DIR=/var/lib/areva`, `NODE_ENV=production`, `PORT=3000`, your admin values and the actual proxy-hop count.
+The service user must own/read/write the data directory; keep it outside static assets, source export folders and artifacts, including symlink targets. The application rejects exposed data locations. Set `CONTENT_DATA_DIR=/var/lib/areva`, `NODE_ENV=production`, `PORT=3000`, your admin values and the actual proxy-hop count.
 
 Example systemd unit, after the application and service user have been installed:
 
@@ -538,7 +544,7 @@ User=areva
 Group=areva
 WorkingDirectory=/srv/areva-paint_new
 EnvironmentFile=/etc/areva/areva.env
-ExecStart=/usr/bin/node --import tsx server.ts
+ExecStart=/usr/bin/node --import tsx scripts/start-production.mjs
 Restart=on-failure
 RestartSec=5
 UMask=0077
@@ -588,7 +594,7 @@ COPY --from=build --chown=node:node /app ./
 RUN mkdir -p /var/lib/areva && chown node:node /var/lib/areva
 USER node
 EXPOSE 3000
-CMD ["node", "--import", "tsx", "server.ts"]
+CMD ["node", "--import", "tsx", "scripts/start-production.mjs"]
 ```
 
 Create a `.dockerignore` so local dependencies, secrets and private records do not enter the image:

@@ -46,7 +46,8 @@ async function buildWindowsZip() {
         const nextZipPrefix = zipFolderPrefix ? `${zipFolderPrefix}/${item}` : item;
         addFolderRecursively(zipInstance, fullPath, nextZipPrefix, excludeExt);
       } else {
-        if (/\.zip$/i.test(item) || excludeExt.some(ext => item.endsWith(ext))) {
+        // Never bundle operator keys, environment files or local database backups.
+        if (/\.(?:zip|env|key|pem|p12|pfx|sqlite3?|dump|bak)$/i.test(item) || excludeExt.some(ext => item.endsWith(ext))) {
           continue;
         }
         const zipEntryPath = zipFolderPrefix ? `${zipFolderPrefix}/${item}` : item;

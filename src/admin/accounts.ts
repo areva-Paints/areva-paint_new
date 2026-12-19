@@ -62,6 +62,7 @@ function environmentUser(): { user: AccountUser; password: string } | null {
   const password =
     process.env.ADMIN_PASSWORD ||
     (process.env.NODE_ENV !== "production" &&
+    process.env.DEV_NETWORK_ACCESS !== "true" &&
     process.env.ADMIN_TEST_LOGIN === "true"
       ? "ArevaTest2026!"
       : "");
@@ -313,7 +314,7 @@ function login(admin: boolean): express.RequestHandler {
         .cookie(cookieName(admin), sessionToken, {
           httpOnly: true,
           sameSite: "strict",
-          secure: req.secure,
+          secure: process.env.NODE_ENV === "production" || req.secure,
           maxAge: ACCOUNT_SESSION_MAX_AGE_MS,
           path: "/",
         })

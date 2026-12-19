@@ -27,7 +27,7 @@ import {
   uploadBudgetBytes,
 } from "./upload-files";
 import { DOCUMENT_MAX_BYTES } from "../data/uploadLimits";
-import { rateLimit, sensitiveRequestGuard } from "./security";
+import { publicUploadSlot, rateLimit, sensitiveRequestGuard } from "./security";
 import {
   WARRANTY_HISTORY_LIMIT,
   normalizeWarrantyReference,
@@ -203,7 +203,7 @@ warrantyRouter.get("/options", (_req, res) => {
 warrantyRouter.post(
   "/otp/request",
   rateLimit(5, 15 * 60000),
-  express.json({ limit: "4kb" }),
+  express.json({ inflate: false, limit: "4kb" }),
   (req, res) => {
     if (mode() !== "demo")
       return res.status(503).json({
@@ -259,7 +259,7 @@ warrantyRouter.post(
 warrantyRouter.post(
   "/otp/verify",
   rateLimit(20, 15 * 60000),
-  express.json({ limit: "4kb" }),
+  express.json({ inflate: false, limit: "4kb" }),
   (req, res) => {
     prune();
     const challenge = uuid(req.body?.challengeId)
@@ -302,7 +302,7 @@ warrantyRouter.post(
       .cookie(cookieName, token, {
         httpOnly: true,
         sameSite: "strict",
-        secure: req.secure,
+        secure: process.env.NODE_ENV === "production" || req.secure,
         maxAge: 30 * 60000,
         path: "/api/warranty",
       })
@@ -326,7 +326,7 @@ warrantyRouter.post(
   "/registrations/history",
   requireWarranty,
   rateLimit(60, 15 * 60000),
-  express.json({ limit: "12kb" }),
+  express.json({ inflate: false, limit: "12kb" }),
   (req, res) => {
     const input = req.body?.references;
     if (!Array.isArray(input) || input.length > WARRANTY_HISTORY_LIMIT)
@@ -388,7 +388,7 @@ warrantyRouter.post(
   "/registrations/report.pdf",
   requireWarranty,
   rateLimit(30, 60000),
-  express.json({ limit: "4kb" }),
+  express.json({ inflate: false, limit: "4kb" }),
   async (req, res, next) => {
     try {
       const reference = normalizeWarrantyReference(req.body?.reference);
@@ -456,7 +456,8 @@ warrantyRouter.post(
   "/receipt",
   requireWarranty,
   rateLimit(10, 60 * 60000),
-  express.json({ limit: "8mb" }),
+  publicUploadSlot,
+  express.json({ inflate: false, limit: "8mb" }),
   (req, res) => {
     const match =
       typeof req.body?.data === "string" &&
@@ -522,7 +523,7 @@ warrantyRouter.post(
   "/registrations",
   requireWarranty,
   rateLimit(5, 60 * 60000),
-  express.json({ limit: "32kb" }),
+  express.json({ inflate: false, limit: "32kb" }),
   (req, res) => {
     const body = req.body;
     if (!body || typeof body !== "object" || Array.isArray(body))

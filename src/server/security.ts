@@ -42,7 +42,7 @@ export const sensitiveRequestGuard: RequestHandler = (req, res, next) => {
     // Origin can be absent in non-browser clients. Fetch Metadata still blocks
     // cross-site browser requests, including Origin-less form/navigation attacks.
     if (
-      req.get("sec-fetch-site") === "cross-site" ||
+      ["same-site", "cross-site"].includes(req.get("sec-fetch-site") || "") ||
       (req.get("origin") && req.get("origin") !== expected)
     )
       return res
@@ -69,7 +69,7 @@ export function securityHeaders(production: boolean): RequestHandler {
     if (production && req.secure)
       res.setHeader("Strict-Transport-Security", "max-age=31536000");
     const privateRoute =
-      /^\/(admin(?:\/|$)|(?:warranty|review)(?:\/|$)|api\/(?:admin|auth|project|warranty)(?:\/|$))/i.test(
+      /^\/(admin(?:\/|$)|(?:warranty|review)(?:\/|$)|api\/(?:admin|auth|project|warranty|enquiries)(?:\/|$))/i.test(
         req.path,
       );
     if (privateRoute) {
@@ -156,9 +156,28 @@ export function rateLimit(
   };
 }
 
+/* Share a small budget across large JSON uploads before buffering their bodies.
+ * A separate admin budget keeps moderation available during public uploads. */
+export function uploadSlots(max: number): RequestHandler {
+  let active = 0;
+  return (req, res, next) => {
+    if (!req.is("application/json")) return next();
+    if (active >= max) {
+      res.setHeader("Retry-After", "5");
+      return res.status(503).json({ error: "Uploads are busy. Please try again shortly." });
+    }
+    active++;
+    res.once("close", () => { active--; });
+    next();
+  };
+}
+export const publicUploadSlot = uploadSlots(2);
+
 /* Return bounded client errors without disclosing stack traces or submitted secrets. */
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
+  if (error.type === "encoding.unsupported" || error.type === "charset.unsupported")
+    return res.status(415).json({ error: "Use uncompressed UTF-8 JSON." });
   if (error.type === "entity.too.large")
     return res
       .status(413)

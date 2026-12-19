@@ -39,7 +39,7 @@ export function assertPrivateDataDirectory(
   applicationRoot: string,
 ): string {
   const physical = physicalLocation(directory);
-  for (const name of ["public", "dist", "src"]) {
+  for (const name of ["public", "dist", "src", "scripts", "tests", "docs", "database", "assets", "artifacts"]) {
     const relative = path.relative(
       physicalLocation(path.join(applicationRoot, name)),
       physical,
@@ -51,7 +51,7 @@ export function assertPrivateDataDirectory(
         !path.isAbsolute(relative))
     )
       throw Error(
-        "CONTENT_DATA_DIR must be outside public, dist and src, including symlink targets.",
+        "CONTENT_DATA_DIR must be outside public, dist, source export folders and artifacts, including symlink targets.",
       );
   }
   if (fs.existsSync(directory) && !fs.statSync(directory).isDirectory())
@@ -63,6 +63,10 @@ export function assertPrivateDataDirectory(
     throw Error(
       "Public upload storage must not be a symlink to another directory.",
     );
+  for (const folder of ["warranty-receipts", "warranty-site-photos", "review-media"]) {
+    if (physicalLocation(path.join(directory, folder)) !== path.join(physical, folder))
+      throw Error("Private media storage must not be a symlink to another directory.");
+  }
   return physical;
 }
 

@@ -14,7 +14,7 @@ import {
   uploadBudgetBytes,
 } from "./upload-files";
 import { DOCUMENT_MAX_BYTES } from "../data/uploadLimits";
-import { rateLimit } from "./security";
+import { publicUploadSlot, rateLimit } from "./security";
 import type { ReceiptInfo } from "../warranty/types";
 
 export const MAX_BUILDING_PHOTOS = 5;
@@ -119,7 +119,8 @@ export function createBuildingPhotoRouter(
   router.post(
     "/",
     rateLimit(30, 60 * 60000),
-    express.json({ limit: "8mb" }),
+    publicUploadSlot,
+    express.json({ inflate: false, limit: "8mb" }),
     (req, res) => {
       const match =
         typeof req.body?.data === "string" &&

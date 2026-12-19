@@ -13,3 +13,12 @@ extracted_areva/
 
 # Operator source packages must never enter a public/static deployment.
 artifacts/
+
+# Operator credentials and database backups
+*.key
+*.pem
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.dump
