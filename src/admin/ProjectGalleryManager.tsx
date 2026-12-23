@@ -1,3 +1,4 @@
+import { readAdminResponse } from "./admin-response";
 /*
  * Stage categorized project albums, descriptions and ordered photos and videos.
  * Stable project/photo identifiers preserve history across edits.
@@ -147,7 +148,7 @@ export function ProjectGalleryManager({
             section: "galleryProjects",
           }),
         });
-        const result = await response.json();
+        const result = await readAdminResponse(response);
         if (!response.ok) throw Error(result.error || "Media upload failed.");
         await checkMedia(result.url);
         setDraft((p) =>

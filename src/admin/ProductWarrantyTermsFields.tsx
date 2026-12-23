@@ -1,3 +1,4 @@
+import { readAdminResponse } from "./admin-response";
 /* Attach public warranty PDF terms from the product editor. Assignments live in
  * the shared document collection, so product-type terms also cover future products.
  * Uploading does not publish: the parent saves product and documents in one revision.
@@ -97,7 +98,7 @@ export function ProductWarrantyTermsFields({
           section: "certifications",
         }),
       });
-      const result = await response.json();
+      const result = await readAdminResponse(response);
       if (!response.ok)
         throw Error(result.error || "The PDF could not be uploaded.");
       const document: CertificationDocument = assigned({

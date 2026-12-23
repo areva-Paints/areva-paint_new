@@ -1,3 +1,4 @@
+import { readAdminResponse } from "./admin-response";
 /*
  * Edit document-card drafts, product links and uploaded PDFs.
  * Saving a document uses the parent revision-aware publish action; uploads are authenticated separately.
@@ -144,7 +145,7 @@ export function CertificationsManager({
             section: "certifications",
           }),
         });
-        const result = await response.json();
+        const result = await readAdminResponse(response);
         if (!response.ok)
           throw Error(result.error || "The PDF could not be uploaded.");
         setDraft((item) =>
