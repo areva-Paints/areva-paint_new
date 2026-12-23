@@ -1,3 +1,4 @@
+import { readAdminResponse } from "./admin-response";
 /*
  * Upload and stage one product-specific technical data sheet PDF.
  * The public URL is saved with the product in the normal CMS revision.
@@ -50,7 +51,7 @@ export function ProductSpecificationPdfField({
           section: "products",
         }),
       });
-      const result = await response.json();
+      const result = await readAdminResponse(response);
       if (!response.ok)
         throw Error(result.error || "The product PDF could not be uploaded.");
       onChange(result.url);

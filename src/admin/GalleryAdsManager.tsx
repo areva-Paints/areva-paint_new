@@ -1,3 +1,4 @@
+import { readAdminResponse } from "./admin-response";
 /*
  * Stage Gallery campaign cards with channel, description, image or video and HTTPS link fields.
  * Uploads are authenticated; the parent persists staged content.
@@ -127,7 +128,7 @@ export function GalleryAdsManager({
           section: "galleryAds",
         }),
       });
-      const result = await response.json();
+      const result = await readAdminResponse(response);
       if (!response.ok) throw Error(result.error || "Media upload failed.");
       await checkMedia(result.url);
       setDraft((current) =>

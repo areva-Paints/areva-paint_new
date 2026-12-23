@@ -1,3 +1,4 @@
+import { readAdminResponse } from "./admin-response";
 /*
  * Manage individual shades and preview text/PDF imports before applying them to the CMS draft.
  * Imports retain explicit family and tone metadata.
@@ -179,7 +180,7 @@ export function ColourManager({
           section: "shadeCards",
         }),
       });
-      const result = await r.json();
+      const result = await readAdminResponse(r);
       if (!r.ok) throw Error(result.error || "PDF upload failed.");
       let detectedFamily: ShadeFamily | undefined;
       setNotice("Reading PDF for the import preview…");

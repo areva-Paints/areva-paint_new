@@ -1,3 +1,4 @@
+import { readAdminResponse } from "./admin-response";
 /*
  * Coordinate authenticated CMS editing, section navigation and revision-aware saves.
  * Fresh sessions start on Certifications and documents; inactivity is handled by the shared session hook.
@@ -143,7 +144,7 @@ async function request(url: string, options: RequestInit = {}) {
     ...options,
     headers: { "Content-Type": "application/json", ...options.headers },
   });
-  const d = await r.json();
+  const d = await readAdminResponse(r);
   if (!r.ok) throw Error(d.error || "Request failed. Please try again.");
   return d;
 }
